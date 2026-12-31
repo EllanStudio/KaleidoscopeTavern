@@ -19,7 +19,7 @@ import java.util.Set;
  * geometry contracts: cardinal bottle direction mapping, sculk ripple
  * directions, forced translucency on pendant/fluid models, vanilla-source
  * bottle loot, vessel element shape, storage cutout, ordered model bounds,
- * potion geometry immutability, ripple plane and opaque decoration classes.
+ * potion geometry immutability, ripple plane and upstream cutout sprites.
  */
 public final class PlacedDrinkSemanticsValidator {
     public static final String NAMESPACE = "kaleidoscope_tavern";
@@ -68,22 +68,6 @@ public final class PlacedDrinkSemanticsValidator {
             "black", "blue", "brown", "cyan", "gray", "green", "light_blue",
             "light_gray", "lime", "magenta", "orange", "pink", "purple", "red",
             "white", "yellow");
-    private static final Map<String, List<Integer>> OPAQUE_PLACED_DRINK_ELEMENTS = Map.ofEntries(
-            Map.entry("allium_garden", List.of(12, 13)),
-            Map.entry("bloody_mary", List.of(1, 10, 11, 12, 13)),
-            Map.entry("brass_heart", List.of(11)),
-            Map.entry("depth_charge", List.of(8, 9, 10, 11)),
-            Map.entry("emerald", List.of(5, 6, 7)),
-            Map.entry("godfather", List.of(9, 10, 11, 12, 13)),
-            Map.entry("grasshopper", List.of(0, 1, 2, 13)),
-            Map.entry("mojito", List.of(0, 10, 11, 12, 13)),
-            Map.entry("mystery_cocktail", List.of(12)),
-            Map.entry("nether_special", List.of(12, 13, 14, 15)),
-            Map.entry("screwdriver", List.of(7, 8, 9)),
-            Map.entry("sculk_special", List.of(12, 13, 14)),
-            Map.entry("signature_cocktail", List.of(12, 13, 14)),
-            Map.entry("white_lady", List.of(10, 11, 12)));
-
     private final Path projectRoot;
     private final Path packAssetsRoot;
 
@@ -354,87 +338,11 @@ public final class PlacedDrinkSemanticsValidator {
             throw new ValidationException(
                     "sculk_special: fixed ripple must remain the authored 16x16 top plane");
         }
-        if (!OPAQUE_PLACED_DRINK_ELEMENTS.keySet().equals(EXPECTED_CONSUMABLE_COCKTAILS)) {
-            throw new ValidationException(
-                    "Every consumable cocktail must explicitly classify its opaque decorations");
+        for (String drink : union(EXPECTED_CONSUMABLE_COCKTAILS, Set.of("empty_glassware"))) {
+            validateVessel("block/mixology/" + drink, rippleModel);
         }
-        for (var opaqueEntry : OPAQUE_PLACED_DRINK_ELEMENTS.entrySet()) {
-            String drinkId = opaqueEntry.getKey();
-            String resourcePath = "furniture/placed_drink/" + NAMESPACE
-                    + "/block/mixology/" + drinkId;
-            String modelId = NAMESPACE + ":" + resourcePath;
-            JsonObject model = assetJson(modelId, "models", List.of(packAssetsRoot));
-            if (model == null) {
-                throw new ValidationException(drinkId + ": missing private placed-drink model");
-            }
-            JsonObject textures = model.has("textures") ? model.getAsJsonObject("textures")
-                    : new JsonObject();
-            String opaqueSprite = NAMESPACE + ":furniture/placed_drink/opaque/" + NAMESPACE
-                    + "/block/mixology/" + drinkId;
-            if (!textures.has("opaque_detail")
-                    || !textures.get("opaque_detail").getAsString().equals(opaqueSprite)) {
-                throw new ValidationException(
-                        drinkId + ": opaque detail must use its private cutout sprite");
-            }
-            if (!assetExists(opaqueSprite, "textures", ".png")) {
-                throw new ValidationException(drinkId + ": missing opaque detail texture");
-            }
-            Set<String> forcedSlots = forcedTranslucentSlots(model);
-            if (forcedSlots.size() != 1) {
-                throw new ValidationException(drinkId
-                        + ": glass/liquid must retain one forced-translucent slot");
-            }
-            JsonArray elements = model.has("elements") ? model.getAsJsonArray("elements")
-                    : new JsonArray();
-            List<Integer> privateOpaqueIndices = new ArrayList<>();
-            for (int index : opaqueEntry.getValue()) {
-                if (drinkId.equals("sculk_special") && index == SCULK_RIPPLE_ELEMENT_INDEX) continue;
-                int shifted = (drinkId.equals("sculk_special") && index > SCULK_RIPPLE_ELEMENT_INDEX)
-                        ? index - 1 : index;
-                privateOpaqueIndices.add(shifted);
-            }
-            List<Integer> missingIndices = new ArrayList<>();
-            for (int index : privateOpaqueIndices) {
-                if (index >= elements.size()) missingIndices.add(index);
-            }
-            if (!missingIndices.isEmpty()) {
-                throw new ValidationException(drinkId + ": missing opaque model elements "
-                        + missingIndices);
-            }
-            String translucentSlot = forcedSlots.iterator().next();
-            int elementIndex = 0;
-            for (JsonElement rawElement : elements) {
-                JsonObject element = rawElement.getAsJsonObject();
-                Set<String> faceTextures = new LinkedHashSet<>();
-                if (element.has("faces")) {
-                    for (JsonElement rawFace : element.getAsJsonObject("faces").asMap().values()) {
-                        JsonObject face = rawFace.getAsJsonObject();
-                        if (face.has("texture")) faceTextures.add(face.get("texture").getAsString());
-                    }
-                }
-                if (privateOpaqueIndices.contains(elementIndex)) {
-                    if (!faceTextures.equals(Set.of("#opaque_detail"))) {
-                        throw new ValidationException(drinkId + ": decoration element "
-                                + elementIndex + " is not fully opaque");
-                    }
-                } else if (!faceTextures.equals(Set.of("#" + translucentSlot))) {
-                    throw new ValidationException(drinkId + ": glass/liquid element "
-                            + elementIndex + " must remain translucent");
-                }
-                elementIndex++;
-            }
-            Path sourceMeta = projectRoot.resolve("src/main/resources/assets/" + NAMESPACE
-                    + "/textures/block/mixology/" + drinkId + ".png.mcmeta");
-            Path generatedMeta = projectRoot.resolve("src/paper/pack/resourcepack/assets/"
-                    + NAMESPACE + "/textures/furniture/placed_drink/opaque/" + NAMESPACE
-                    + "/block/mixology/" + drinkId + ".png.mcmeta");
-            if (Files.isRegularFile(sourceMeta)
-                    && (!Files.isRegularFile(generatedMeta)
-                        || !java.util.Arrays.equals(Files.readAllBytes(sourceMeta),
-                            Files.readAllBytes(generatedMeta)))) {
-                throw new ValidationException(drinkId
-                        + ": opaque animated detail must preserve source frames");
-            }
+        for (String bottle : union(SIMPLE_BOTTLES, Set.of("molotov", "empty_bottle"))) {
+            validateVessel("block/brew/" + bottle, null);
         }
         assertNoForgeRenderType(NAMESPACE + ":furniture/bar_stool_body_base",
                 "bar_stool_body_base");
@@ -569,16 +477,41 @@ public final class PlacedDrinkSemanticsValidator {
         return slots;
     }
 
-    private boolean assetExists(String resourceId, String folder, String suffix) {
-        int colon = resourceId.indexOf(':');
-        String namespace = resourceId.substring(0, colon);
-        String path = resourceId.substring(colon + 1);
-        Path relative = Path.of(namespace, folder, path + suffix);
-        for (Path root : List.of(packAssetsRoot, projectRoot.resolve("src/generated/resources/assets"),
-                projectRoot.resolve("src/main/resources/assets"))) {
-            if (Files.isRegularFile(root.resolve(relative))) return true;
+    /** Preserve the authored sprite, face UVs and tint indices, including animated drinks. */
+    private void validateVessel(String path, JsonObject ripple) throws IOException {
+        String modelId = NAMESPACE + ":furniture/placed_drink/" + NAMESPACE + "/" + path;
+        JsonObject source = assetJson(NAMESPACE + ":" + path, "models", sourceAssetRoots());
+        JsonObject model = assetJson(modelId, "models", List.of(packAssetsRoot));
+        if (source == null || model == null || !source.has("textures")
+                || !source.get("textures").equals(model.get("textures"))
+                || !forcedTranslucentSlots(model).isEmpty()) {
+            throw new ValidationException(path + ": expected the original cutout sprites");
         }
-        return false;
+        Path texture = Path.of(NAMESPACE, "textures", path + ".png");
+        if (!Files.isRegularFile(projectRoot.resolve("src/main/resources/assets").resolve(texture))
+                || Files.exists(packAssetsRoot.resolve(texture))) {
+            throw new ValidationException(path + ": missing or shadowed original vessel texture");
+        }
+        // The empty bottle has a dedicated shoulder partition/UV regression test.
+        if (path.equals("block/brew/empty_bottle")) return;
+        JsonArray actual = model.getAsJsonArray("elements");
+        JsonArray expected = source.getAsJsonArray("elements");
+        if (path.equals("block/mixology/sculk_special")) {
+            if (!source.get("textures").equals(ripple.get("textures"))
+                    || !expected.remove(SCULK_RIPPLE_ELEMENT_INDEX)
+                            .equals(ripple.getAsJsonArray("elements").get(0))) {
+                throw new ValidationException(path + ": split ripple must preserve its original sprite and UVs");
+            }
+        }
+        if (actual.size() != expected.size()) {
+            throw new ValidationException(path + ": vessel element count changed");
+        }
+        for (int i = 0; i < expected.size(); i++) {
+            if (!expected.get(i).getAsJsonObject().get("faces")
+                    .equals(actual.get(i).getAsJsonObject().get("faces"))) {
+                throw new ValidationException(path + ": changed faces at element " + i);
+            }
+        }
     }
 
     private JsonObject assetJson(String resourceId, String folder, List<Path> roots)

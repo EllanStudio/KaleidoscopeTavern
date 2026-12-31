@@ -9,11 +9,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EmptyBottleAssetTest {
@@ -22,15 +22,31 @@ class EmptyBottleAssetTest {
             "src/main/resources/assets/kaleidoscope_tavern");
     private static final Path PACK_ASSETS = ROOT.resolve(
             "src/paper/pack/resourcepack/assets/kaleidoscope_tavern");
-    private static final Set<Integer> CORK_RGB = Set.of(
-            0x953616, 0xA74625, 0xD87450);
     private static final Pattern UV = Pattern.compile(
             "\\\"uv\\\"\\s*:\\s*\\[(.*?)]", Pattern.DOTALL);
 
     @Test
-    void emptyBottleKeepsSourceRgbAndOnlyCorkIsOpaque() throws IOException {
-        assertTexture("block/brew/empty_bottle.png", 8, 68);
-        assertTexture("item/empty_bottle.png", 6, 42);
+    void bothBottleViewsUseTheOriginalCutoutArtwork() throws IOException {
+        for (String relative : List.of("block/brew/empty_bottle.png", "item/empty_bottle.png")) {
+            BufferedImage image = ImageIO.read(
+                    SOURCE_ASSETS.resolve("textures").resolve(relative).toFile());
+            assertFalse(Files.exists(PACK_ASSETS.resolve("textures").resolve(relative)));
+            int visible = 0;
+            for (int y = 0; y < image.getHeight(); y++) {
+                for (int x = 0; x < image.getWidth(); x++) {
+                    int alpha = image.getRGB(x, y) >>> 24;
+                    if (alpha == 0) continue;
+                    assertEquals(255, alpha, relative);
+                    visible++;
+                }
+            }
+            assertEquals(relative.startsWith("block/") ? 76 : 48, visible);
+        }
+        assertFalse(Files.exists(PACK_ASSETS.resolve("models/item/empty_bottle.json")));
+        String itemModel = Files.readString(ROOT.resolve(
+                "src/generated/resources/assets/kaleidoscope_tavern/models/item/empty_bottle.json"));
+        assertTrue(itemModel.contains("kaleidoscope_tavern:item/empty_bottle"));
+        assertFalse(itemModel.contains("force_translucent"));
     }
 
     @Test
@@ -54,48 +70,8 @@ class EmptyBottleAssetTest {
         assertTrue(Pattern.compile("\"to\":\\s*\\[\\s*10,\\s*9,\\s*10\\s*]")
                         .matcher(migrated).find(),
                 "The empty-bottle body must stop below the shoulder band");
-        assertTrue(migrated.contains("\"force_translucent\": true"));
-
-        String itemModel = Files.readString(PACK_ASSETS.resolve(
-                "models/item/empty_bottle.json"));
-        assertTrue(itemModel.contains("\"force_translucent\": true"));
-    }
-
-    private static void assertTexture(
-            String relative, int expectedCork, int expectedGlass) throws IOException {
-        BufferedImage source = ImageIO.read(
-                SOURCE_ASSETS.resolve("textures").resolve(relative).toFile());
-        BufferedImage migrated = ImageIO.read(
-                PACK_ASSETS.resolve("textures").resolve(relative).toFile());
-        assertEquals(source.getWidth(), migrated.getWidth());
-        assertEquals(source.getHeight(), migrated.getHeight());
-
-        int cork = 0;
-        int glass = 0;
-        for (int y = 0; y < source.getHeight(); y++) {
-            for (int x = 0; x < source.getWidth(); x++) {
-                int sourceArgb = source.getRGB(x, y);
-                int migratedArgb = migrated.getRGB(x, y);
-                int sourceAlpha = sourceArgb >>> 24;
-                int migratedAlpha = migratedArgb >>> 24;
-                if (sourceAlpha == 0) {
-                    assertEquals(0, migratedAlpha);
-                    continue;
-                }
-                int sourceRgb = sourceArgb & 0xFFFFFF;
-                assertEquals(sourceRgb, migratedArgb & 0xFFFFFF,
-                        "RGB drift at " + relative + " " + x + "," + y);
-                if (CORK_RGB.contains(sourceRgb)) {
-                    assertEquals(255, migratedAlpha);
-                    cork++;
-                } else {
-                    assertEquals(176, migratedAlpha);
-                    glass++;
-                }
-            }
-        }
-        assertEquals(expectedCork, cork);
-        assertEquals(expectedGlass, glass);
+        assertFalse(migrated.contains("force_translucent"));
+        assertTrue(migrated.contains("kaleidoscope_tavern:block/brew/empty_bottle"));
     }
 
     private static List<String> uvs(String json) {

@@ -39,6 +39,14 @@ These changes are not endorsed by the original authors. The adapted artistic
 resources remain under CC BY-NC-SA 4.0 and must retain this attribution and
 license when shared.
 
+### Brewing and mixology
+
+The bottle models and brewing, cocktail and item textures are sourced from
+[KaleidoscopeTavern at c4ec188](https://github.com/KaleidoscopeMods/KaleidoscopeTavern/tree/c4ec1880bd44cf3139d3ba744ab30bb379cf1416/src/main/resources/assets/kaleidoscope_tavern).
+The Paper pack keeps the original cutout sprites and animation frames. It
+orders reversed model bounds, partitions the empty bottle shoulder to avoid
+overlapping faces, and renders the sculk ripple separately.
+
 ## NonCommercial restriction
 
 The BSD 3-Clause license for source code does not apply to, replace, or relax
