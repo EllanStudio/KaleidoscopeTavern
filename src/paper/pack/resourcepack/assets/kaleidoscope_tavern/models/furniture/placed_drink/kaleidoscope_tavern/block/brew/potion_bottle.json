@@ -6,10 +6,7 @@
     32
   ],
   "textures": {
-    "0": {
-      "sprite": "kaleidoscope_tavern:block/brew/potion_bottle",
-      "force_translucent": true
-    },
+    "0": "kaleidoscope_tavern:block/brew/potion_bottle",
     "particle": "kaleidoscope_tavern:block/brew/potion_bottle"
   },
   "elements": [

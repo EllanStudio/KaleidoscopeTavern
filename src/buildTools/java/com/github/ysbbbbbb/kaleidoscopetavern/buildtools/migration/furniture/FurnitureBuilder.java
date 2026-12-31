@@ -683,7 +683,11 @@ public final class FurnitureBuilder {
         }
         int stationMaxElements = -1;
         double stationViewRange = 0;
-        if (blockId.equals("barrel")) { stationMaxElements = 17; stationViewRange = 2.5; }
+        if (blockId.equals("barrel")) {
+            // BarrelBlockEntityRender shows count / 2 + 1 copies per non-empty slot plus the fluid.
+            stationMaxElements = 4 * (16 / 2 + 1) + 1;
+            stationViewRange = 2.5;
+        }
         if (stationMaxElements >= 0) {
             behaviors.add(obj("type", NAMESPACE + ":station_visual_furniture",
                     "max_elements", stationMaxElements, "view_range", stationViewRange));

@@ -28,7 +28,7 @@ effect-hud:
 
 gameplay:
   # 与 Forge 版 GeneralConfig.InfiniteLavaFromTap 的默认值一致：默认无限。
-  # 设为 false 后熔岩龙头变为有限，成功抽取后会消耗源炼药锅。
+  # 设为 false 后只能用空瓶接取莫洛托夫，每瓶消耗一份熔岩，不能灌满下方的空炼药锅。
   infinite-lava-from-tap: true
 
 # 藤架传播的四季限制（由 CustomCrops 的世界季节驱动）。

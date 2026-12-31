@@ -6,10 +6,7 @@
     32
   ],
   "textures": {
-    "2": {
-      "sprite": "kaleidoscope_tavern:block/mixology/empty_glassware",
-      "force_translucent": true
-    },
+    "2": "kaleidoscope_tavern:block/mixology/empty_glassware",
     "particle": "block/glass"
   },
   "elements": [

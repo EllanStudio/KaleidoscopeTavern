@@ -6,12 +6,8 @@
     32
   ],
   "textures": {
-    "0": {
-      "sprite": "kaleidoscope_tavern:block/mixology/emerald",
-      "force_translucent": true
-    },
-    "particle": "block/glass",
-    "opaque_detail": "kaleidoscope_tavern:furniture/placed_drink/opaque/kaleidoscope_tavern/block/mixology/emerald"
+    "0": "kaleidoscope_tavern:block/mixology/emerald",
+    "particle": "block/glass"
   },
   "elements": [
     {
@@ -350,7 +346,7 @@
             10
           ],
           "rotation": 90,
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "east": {
           "uv": [
@@ -360,7 +356,7 @@
             10
           ],
           "rotation": 270,
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "south": {
           "uv": [
@@ -370,7 +366,7 @@
             10
           ],
           "rotation": 270,
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "west": {
           "uv": [
@@ -380,7 +376,7 @@
             10
           ],
           "rotation": 270,
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "up": {
           "uv": [
@@ -390,7 +386,7 @@
             10
           ],
           "rotation": 270,
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "down": {
           "uv": [
@@ -400,7 +396,7 @@
             10
           ],
           "rotation": 270,
-          "texture": "#opaque_detail"
+          "texture": "#0"
         }
       }
     },
@@ -432,7 +428,7 @@
             5.5,
             6.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "east": {
           "uv": [
@@ -441,7 +437,7 @@
             4,
             6.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "south": {
           "uv": [
@@ -451,7 +447,7 @@
             6.5
           ],
           "rotation": 90,
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "west": {
           "uv": [
@@ -460,7 +456,7 @@
             5.5,
             6.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "up": {
           "uv": [
@@ -469,7 +465,7 @@
             3.5,
             4.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "down": {
           "uv": [
@@ -478,7 +474,7 @@
             5.5,
             6.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         }
       }
     },
@@ -510,7 +506,7 @@
             3.5,
             15
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "east": {
           "uv": [
@@ -519,7 +515,7 @@
             0,
             3
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "south": {
           "uv": [
@@ -528,7 +524,7 @@
             6,
             15
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "west": {
           "uv": [
@@ -537,7 +533,7 @@
             0,
             3
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "up": {
           "uv": [
@@ -546,7 +542,7 @@
             2.5,
             0
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "down": {
           "uv": [
@@ -555,7 +551,7 @@
             2.5,
             0
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         }
       }
     }

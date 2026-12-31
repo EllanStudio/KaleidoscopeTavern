@@ -25,6 +25,10 @@ public final class TapSemantics {
         return "kaleidoscope_tavern:molotov".equals(resultId);
     }
 
+    static boolean canFillLavaCauldron(boolean emptyCauldron, boolean infiniteLavaFromTap) {
+        return emptyCauldron && infiniteLavaFromTap;
+    }
+
     /** A lava cauldron is consumed after a successful extraction unless infinite mode is explicit. */
     static boolean shouldConsumeLavaSource(boolean infiniteLavaFromTap) {
         return !infiniteLavaFromTap;

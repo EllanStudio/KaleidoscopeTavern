@@ -38,14 +38,10 @@ final class StationRecipeConfigurationTest {
                 .filter(recipe -> recipe.id().equals("kaleidoscope_tavern:brandy"))
                 .findFirst().orElseThrow().tapColor().orElseThrow());
         StationRecipeRegistry registry = new StationRecipeRegistry(content, defaults);
-        assertTrue(registry.canBeginBarrel(
-                "kaleidoscope_tavern:grape_juice", List.of()));
-        assertFalse(registry.canBeginBarrel("minecraft:water", List.of()));
-        assertFalse(registry.canBeginBarrel(
-                "kaleidoscope_tavern:green_grape_juice", List.of("minecraft:sugar")));
-        assertTrue(registry.canBeginBarrel(
-                "kaleidoscope_tavern:green_grape_juice",
-                List.of("minecraft:sugar", "minecraft:gunpowder")));
+        assertTrue(defaults.barrelRecipes().stream()
+                .allMatch(recipe -> recipe.unitTicks() == 2_400 && recipe.ingredients().size() <= 4));
+        assertEquals("kaleidoscope_tavern:wine", registry.barrelBatch(
+                "kaleidoscope_tavern:grape_juice", List.of(), 0).result());
         assertTrue(Files.isRegularFile(directory.resolve("barrel.yml")));
         assertTrue(Files.isRegularFile(directory.resolve("shaker.yml")));
 
@@ -53,6 +49,28 @@ final class StationRecipeConfigurationTest {
                 StandardCharsets.UTF_8);
         assertEquals("example:stone_cocktail",
                 loader.load().shakerRecipes().getFirst().id());
+    }
+
+    @Test
+    void closingResolvesExactRecipesAndEveryMismatchIncludingPartialInputs(@TempDir Path directory)
+            throws IOException {
+        var registry = new StationRecipeRegistry(content,
+                new StationRecipeLoader(getClass().getClassLoader(), directory).load());
+        String grape = "kaleidoscope_tavern:grape_juice";
+        String green = "kaleidoscope_tavern:green_grape_juice";
+        assertEquals(16, registry.barrelBatch(grape, List.of(), 0).output());
+        var brandy = registry.barrelBatch(grape, List.of("minecraft:apple"), 5);
+        assertEquals("kaleidoscope_tavern:brandy", brandy.result());
+        assertEquals(5, brandy.output());
+        assertEquals(16, registry.barrelBatch(grape, List.of("minecraft:apple"), 64).output());
+        var white = registry.barrelBatch(green, List.of("minecraft:sugar", "minecraft:gunpowder"), 3);
+        assertEquals("kaleidoscope_tavern:riesling_dry_white", white.result());
+        assertEquals(3, white.output());
+        var vinegar = new StationRecipeRegistry.BarrelBatch(
+                "kaleidoscope_tavern:empty", "kaleidoscope_tavern:vinegar", 2_400, 16);
+        assertEquals(vinegar, registry.barrelBatch("minecraft:water", List.of(), 0));
+        assertEquals(vinegar, registry.barrelBatch(green, List.of("minecraft:sugar"), 1));
+        assertEquals(vinegar, registry.barrelBatch(grape, List.of("minecraft:dirt"), 1));
     }
 
     @Test
@@ -73,11 +91,11 @@ final class StationRecipeConfigurationTest {
                 registry.barrel("minecraft:water", List.of("minecraft:apple"))
                         .orElseThrow().tapColor().orElseThrow());
         assertEquals(0xA0B0C0, registry.fallback().tapColor().orElseThrow());
-        assertFalse(registry.canBeginBarrel("minecraft:water", List.of()));
-        assertTrue(registry.canBeginBarrel(
-                "minecraft:water", List.of("minecraft:apple")));
-        assertTrue(registry.canBeginBarrel(
-                "minecraft:water", List.of("minecraft:dirt")));
+        var fallback = new StationRecipeRegistry.BarrelBatch(
+                "example:fallback", "kaleidoscope_tavern:vinegar", 80, 3);
+        assertEquals(fallback, registry.barrelBatch("minecraft:water", List.of(), 0));
+        assertEquals(fallback, registry.barrelBatch("minecraft:water", List.of("minecraft:dirt"), 2));
+        assertEquals(40, registry.barrelBatch("minecraft:water", List.of("minecraft:apple"), 1).unitTicks());
         assertEquals("kaleidoscope_tavern:brass_heart",
                 registry.shaker(List.of("minecraft:dirt", "minecraft:stone"))
                         .orElseThrow().result());
