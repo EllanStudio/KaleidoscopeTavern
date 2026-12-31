@@ -11,7 +11,6 @@ import com.google.gson.JsonPrimitive;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -34,12 +33,10 @@ import java.util.Set;
  */
 public final class LegacyImageAndPlacedDrinkStage {
     public static final String NAMESPACE = "kaleidoscope_tavern";
-    public static final int EMPTY_BOTTLE_GLASS_ALPHA = 176;
     public static final int SCULK_RIPPLE_ELEMENT_INDEX = 12;
     public static final String SCULK_RIPPLE_MODEL_PATH =
             "furniture/placed_drink/" + NAMESPACE + "/block/mixology/sculk_special_ripple";
 
-    private static final Set<Integer> EMPTY_BOTTLE_CORK_RGB = Set.of(0x953616, 0xA74625, 0xD87450);
     private static final Set<String> BOTTLE_AND_GLASS_ITEMS = Set.of(
             "empty_bottle", "empty_glassware", "signature_cocktail", "mystery_cocktail",
             "white_lady", "emerald", "brass_heart", "godfather", "grasshopper",
@@ -51,59 +48,17 @@ public final class LegacyImageAndPlacedDrinkStage {
             "rum", "riesling_dry_white", "sunset_glow", "madame_shexiang",
             "sweet_berry_wine", "sherry", "mother_snow", "luminous_bride",
             "glowflower_brew", "sauvignon_blanc_dry_white", "vinegar", "watermelon_juice");
-    private static final Map<String, List<Integer>> OPAQUE_ELEMENTS = opaqueElements();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    private final Path projectRoot;
     private final Path outputRoot;
     private final List<Path> sourceRoots;
     private final Map<String, Boolean> partialAlphaCache = new LinkedHashMap<>();
 
     public LegacyImageAndPlacedDrinkStage(Path projectRoot, Path outputRoot) {
-        this.projectRoot = Objects.requireNonNull(projectRoot, "projectRoot").toAbsolutePath().normalize();
+        Path root = Objects.requireNonNull(projectRoot, "projectRoot").toAbsolutePath().normalize();
         this.outputRoot = Objects.requireNonNull(outputRoot, "outputRoot").toAbsolutePath().normalize();
-        this.sourceRoots = List.of(this.projectRoot.resolve("src/main/resources"),
-                this.projectRoot.resolve("src/generated/resources"));
-    }
-
-    /** Run the standalone empty-bottle image/model generation stage. */
-    public void generateEmptyBottleOverrides() throws IOException {
-        var expected = new LinkedHashMap<String, int[]>();
-        expected.put("block/brew/empty_bottle", new int[]{8, 68});
-        expected.put("item/empty_bottle", new int[]{6, 42});
-        for (var entry : expected.entrySet()) {
-            Path source = projectRoot.resolve("src/main/resources/assets/" + NAMESPACE
-                    + "/textures/" + entry.getKey() + ".png");
-            Path target = outputRoot.resolve("textures/" + entry.getKey() + ".png");
-            BufferedImage input = readImage(source);
-            BufferedImage result = new BufferedImage(input.getWidth(), input.getHeight(), BufferedImage.TYPE_INT_ARGB);
-            int cork = 0;
-            int glass = 0;
-            for (int y = 0; y < input.getHeight(); y++) {
-                for (int x = 0; x < input.getWidth(); x++) {
-                    int argb = input.getRGB(x, y);
-                    int alpha = argb >>> 24;
-                    int rgb = argb & 0xFFFFFF;
-                    int outputAlpha;
-                    if (alpha == 0) outputAlpha = 0;
-                    else if (EMPTY_BOTTLE_CORK_RGB.contains(rgb)) { outputAlpha = 255; cork++; }
-                    else { outputAlpha = EMPTY_BOTTLE_GLASS_ALPHA; glass++; }
-                    result.setRGB(x, y, (outputAlpha << 24) | rgb);
-                }
-            }
-            int[] counts = entry.getValue();
-            if (cork != counts[0] || glass != counts[1]) {
-                throw new IllegalStateException(entry.getKey() + ": empty-bottle palette drifted; expected "
-                        + counts[0] + "/" + counts[1] + " cork/glass texels, found " + cork + "/" + glass);
-            }
-            writePng(target, result);
-        }
-        JsonObject itemModel = new JsonObject();
-        itemModel.addProperty("parent", "minecraft:item/generated");
-        JsonObject textures = new JsonObject();
-        textures.add("layer0", translucentTexture(NAMESPACE + ":item/empty_bottle"));
-        itemModel.add("textures", textures);
-        writeJson(outputRoot.resolve("models/item/empty_bottle.json"), itemModel);
+        this.sourceRoots = List.of(root.resolve("src/main/resources"),
+                root.resolve("src/generated/resources"));
     }
 
     /**
@@ -139,8 +94,9 @@ public final class LegacyImageAndPlacedDrinkStage {
                 }
             }
         }
+        // Cutout glass and its decorations share the original sprite and animation.
+        // Only authored translucent layers need a Paper sprite descriptor.
         if (copied.has("render_type")) migrateTranslucentModel(copied, model.resourceId());
-        splitOpaquePlacedDrinkDetails(copied, blockId, model.resourceId());
         removeEmptyBottleZFighting(copied, blockId, model.resourceId());
 
         String privatePath = "furniture/placed_drink/" + namespace + "/" + resourcePath;
@@ -206,67 +162,6 @@ public final class LegacyImageAndPlacedDrinkStage {
             require(!sprite.startsWith("#"), owner + ": translucent texture slot '" + slot + "' must resolve directly");
             if (explicit || spriteHasPartialAlpha(sprite)) textures.add(slot, translucentTexture(sprite));
         }
-    }
-
-    private void splitOpaquePlacedDrinkDetails(JsonObject model, String blockId, String owner) throws IOException {
-        List<Integer> indices = OPAQUE_ELEMENTS.get(blockId);
-        if (indices == null) return;
-        JsonObject textures = objectOrNull(model.get("textures"));
-        JsonArray elements = arrayOrNull(model.get("elements"));
-        require(textures != null && elements != null, owner + ": opaque placed-drink detail has no model data");
-        List<JsonObject> targetFaces = new ArrayList<>();
-        Set<String> sourceSlots = new LinkedHashSet<>();
-        for (int index : indices) {
-            require(index < elements.size(), owner + ": missing opaque detail element " + index);
-            JsonObject element = objectOrNull(elements.get(index));
-            JsonObject faces = element == null ? null : objectOrNull(element.get("faces"));
-            require(faces != null && !faces.isEmpty(), owner + ": opaque detail element " + index + " has no faces");
-            for (JsonElement rawFace : faces.asMap().values()) {
-                JsonObject face = objectOrNull(rawFace);
-                JsonElement texture = face == null ? null : face.get("texture");
-                require(texture != null && texture.isJsonPrimitive() && texture.getAsString().startsWith("#"),
-                        owner + ": opaque detail element " + index + " has an inline texture");
-                sourceSlots.add(texture.getAsString().substring(1));
-                targetFaces.add(face);
-            }
-        }
-        require(sourceSlots.size() == 1, owner + ": opaque details must use exactly one source texture slot");
-        String sourceSlot = sourceSlots.iterator().next();
-        JsonObject descriptor = objectOrNull(textures.get(sourceSlot));
-        require(descriptor != null && descriptor.has("sprite") && descriptor.get("sprite").isJsonPrimitive()
-                        && descriptor.has("force_translucent") && descriptor.get("force_translucent").getAsBoolean(),
-                owner + ": opaque detail source slot must retain forced translucency");
-        require(!textures.has("opaque_detail"), owner + ": duplicate opaque_detail texture slot");
-        textures.addProperty("opaque_detail", createOpaqueDetailTexture(descriptor.get("sprite").getAsString(), owner));
-        for (JsonObject face : targetFaces) face.addProperty("texture", "#opaque_detail");
-    }
-
-    private String createOpaqueDetailTexture(String sprite, String owner) throws IOException {
-        int colon = sprite.indexOf(':');
-        require(colon >= 0, owner + ": opaque detail sprite must be namespaced");
-        String namespace = sprite.substring(0, colon);
-        String spritePath = sprite.substring(colon + 1);
-        Path source = sourceTexturePath(sprite, owner);
-        BufferedImage input = readImage(source);
-        BufferedImage result = new BufferedImage(input.getWidth(), input.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        boolean partial = false;
-        for (int y = 0; y < input.getHeight(); y++) for (int x = 0; x < input.getWidth(); x++) {
-            int argb = input.getRGB(x, y);
-            int alpha = argb >>> 24;
-            if (alpha > 0 && alpha < 255) partial = true;
-            result.setRGB(x, y, (alpha == 0 ? 0 : 0xFF000000) | (argb & 0xFFFFFF));
-        }
-        require(partial, owner + ": expected partially transparent source pixels in " + sprite);
-        String privatePath = "furniture/placed_drink/opaque/" + namespace + "/" + spritePath;
-        Path target = outputRoot.resolve("textures/" + privatePath + ".png");
-        writePng(target, result);
-        Path sourceMeta = Path.of(source + ".mcmeta");
-        Path targetMeta = Path.of(target + ".mcmeta");
-        if (Files.isRegularFile(sourceMeta)) {
-            Files.createDirectories(targetMeta.getParent());
-            Files.copy(sourceMeta, targetMeta, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } else Files.deleteIfExists(targetMeta);
-        return NAMESPACE + ":" + privatePath;
     }
 
     private static void removeEmptyBottleZFighting(JsonObject model, String blockId, String owner) {
@@ -351,15 +246,6 @@ public final class LegacyImageAndPlacedDrinkStage {
         return image;
     }
 
-    private static void writePng(Path path, BufferedImage image) throws IOException {
-        Files.createDirectories(path.getParent());
-        // PNG container bytes vary between Pillow and ImageIO; golden tests compare
-        // decoded RGBA pixels, which are the resource-pack semantics.
-        if (!ImageIO.write(image, "PNG", path.toFile())) {
-            throw new IOException("No PNG writer available: " + path);
-        }
-    }
-
     private static JsonObject objectOrNull(JsonElement value) {
         return value != null && value.isJsonObject() ? value.getAsJsonObject() : null;
     }
@@ -382,25 +268,6 @@ public final class LegacyImageAndPlacedDrinkStage {
 
     private static void require(boolean condition, String message) {
         if (!condition) throw new IllegalStateException(message);
-    }
-
-    private static Map<String, List<Integer>> opaqueElements() {
-        Map<String, List<Integer>> result = new LinkedHashMap<>();
-        result.put("allium_garden", List.of(12, 13));
-        result.put("bloody_mary", List.of(1, 10, 11, 12, 13));
-        result.put("brass_heart", List.of(11));
-        result.put("depth_charge", List.of(8, 9, 10, 11));
-        result.put("emerald", List.of(5, 6, 7));
-        result.put("godfather", List.of(9, 10, 11, 12, 13));
-        result.put("grasshopper", List.of(0, 1, 2, 13));
-        result.put("mojito", List.of(0, 10, 11, 12, 13));
-        result.put("mystery_cocktail", List.of(12));
-        result.put("nether_special", List.of(12, 13, 14, 15));
-        result.put("screwdriver", List.of(7, 8, 9));
-        result.put("sculk_special", List.of(12, 13, 14));
-        result.put("signature_cocktail", List.of(12, 13, 14));
-        result.put("white_lady", List.of(10, 11, 12));
-        return Map.copyOf(result);
     }
 
     /** Immutable five-field migrated model reference. */

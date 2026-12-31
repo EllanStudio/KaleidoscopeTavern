@@ -86,10 +86,8 @@ public final class StationService implements Listener {
     private static final int BARREL_CAPACITY = 4_000;
     private static final int MAX_BARREL_SLOTS = 4;
     private static final int MAX_BARREL_STACK = 16;
-    // One logical ingredient pile is not shown as one display entity per item:
-    // a bounded visual pool keeps station refresh packets cheap at high counts.
-    private static final int MAX_STATION_ITEM_VISUALS = 16;
-    private static final int MAX_STATION_MATERIAL_VISUALS = 4;
+    // BarrelBlockEntityRender uses one visual per pair plus one per non-empty slot.
+    private static final int MAX_BARREL_ITEM_VISUALS = MAX_BARREL_SLOTS * (MAX_BARREL_STACK / 2 + 1);
     // Swing triggers drive the third-person arm wave while the swing
     // animation type stays NONE, so the first-person hand is not whacked.
     private static final int PORTABLE_SHAKER_SWING_INTERVAL_TICKS = 4;
@@ -1196,7 +1194,7 @@ public final class StationService implements Listener {
         boolean hasFluid = amount > 0 && fluid != null;
         int itemLimit = Math.max(0, limit - (hasFluid ? 1 : 0));
         List<DisplayVisual> result = new ArrayList<>(
-                Math.min(limit, MAX_STATION_ITEM_VISUALS + 1));
+                Math.min(limit, MAX_BARREL_ITEM_VISUALS + 1));
         long seed = blockPositionSeed(furniture.location());
         int globalIndex = 0;
         List<ItemStack> ingredients = barrelIngredients(state);
@@ -1206,9 +1204,7 @@ public final class StationService implements Listener {
             if (visualCount == 0) {
                 continue;
             }
-            int perMaterialLimit = Math.min(
-                    MAX_STATION_MATERIAL_VISUALS,
-                    Math.min(visualCount, itemLimit - globalIndex));
+            int perMaterialLimit = Math.min(visualCount, itemLimit - globalIndex);
             // Adapt each material once; every visual copy shares the same Item.
             ItemStack shown = ingredient.clone();
             shown.setAmount(1);

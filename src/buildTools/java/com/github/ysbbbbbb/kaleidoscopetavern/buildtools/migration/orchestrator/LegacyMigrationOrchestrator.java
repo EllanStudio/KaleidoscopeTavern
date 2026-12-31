@@ -6,7 +6,6 @@ import com.github.ysbbbbbb.kaleidoscopetavern.buildtools.migration.core.CoreData
 import com.github.ysbbbbbb.kaleidoscopetavern.buildtools.migration.core.CoreMigrationException;
 import com.github.ysbbbbbb.kaleidoscopetavern.buildtools.migration.data.MigrationDataIO;
 import com.github.ysbbbbbb.kaleidoscopetavern.buildtools.migration.furniture.FurnitureMigrationStage;
-import com.github.ysbbbbbb.kaleidoscopetavern.buildtools.migration.image.LegacyImageAndPlacedDrinkStage;
 import com.github.ysbbbbbb.kaleidoscopetavern.buildtools.migration.items.ItemMigrationStage;
 import com.github.ysbbbbbb.kaleidoscopetavern.buildtools.migration.runtime.RuntimeRenderItems;
 import com.google.gson.JsonArray;
@@ -64,7 +63,6 @@ public final class LegacyMigrationOrchestrator {
         writeRecipes(context); writeTags(context); writeCategories(context);
         Path assetsRoot = context.namespaceAssets();
         new AssetMigrationStage(root, assetsRoot).run();
-        new LegacyImageAndPlacedDrinkStage(root, assetsRoot).generateEmptyBottleOverrides();
         BlockMigrationStage.Result blocks = new BlockMigrationStage(root, assetsRoot,
                 ids.blockIds(), new LinkedHashSet<>(core.itemIds()), core.flattenedTags()).build();
         FurnitureMigrationStage.Result furniture = new FurnitureMigrationStage(root, assetsRoot)
@@ -192,10 +190,7 @@ public final class LegacyMigrationOrchestrator {
                 outputRoot.resolve("src/paper/pack/configuration/categories.json"),
                 outputRoot.resolve("src/paper/pack/configuration/migration-report.json"),
                 outputRoot.resolve("src/paper/resources/catalog/tags.tsv"),
-                outputRoot.resolve("src/paper/resources/catalog/registry-tags.tsv"),
-                outputRoot.resolve("src/paper/pack/resourcepack/assets/kaleidoscope_tavern/models/item/empty_bottle.json"),
-                outputRoot.resolve("src/paper/pack/resourcepack/assets/kaleidoscope_tavern/textures/item/empty_bottle.png"),
-                outputRoot.resolve("src/paper/pack/resourcepack/assets/kaleidoscope_tavern/textures/block/brew/empty_bottle.png"))) {
+                outputRoot.resolve("src/paper/resources/catalog/registry-tags.tsv"))) {
             Files.deleteIfExists(file);
         }
     }

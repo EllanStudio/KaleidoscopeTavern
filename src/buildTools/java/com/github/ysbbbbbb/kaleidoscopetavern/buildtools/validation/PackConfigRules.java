@@ -1555,7 +1555,7 @@ public final class PackConfigRules {
         Map<String, JsonElement> stationVisuals = new LinkedHashMap<>();
         JsonObject barrelVisual = new JsonObject();
         barrelVisual.addProperty("type", NAMESPACE + ":station_visual_furniture");
-        barrelVisual.addProperty("max_elements", 17);
+        barrelVisual.addProperty("max_elements", 37);
         barrelVisual.addProperty("view_range", 2.5);
         JsonObject wallTubVisual = new JsonObject();
         wallTubVisual.addProperty("type", NAMESPACE + ":station_visual_furniture");
