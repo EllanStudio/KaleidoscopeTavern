@@ -48,6 +48,15 @@ class TapSemanticsTest {
     }
 
     @Test
+    void fillingAnotherCauldronRequiresInfiniteLavaAndAnEmptyTarget() {
+        assertTrue(TapSemantics.canFillLavaCauldron(true, true));
+        assertFalse(TapSemantics.canFillLavaCauldron(true, false));
+        assertFalse(TapSemantics.canFillLavaCauldron(false, true));
+        assertFalse(TapSemantics.canFillLavaCauldron(false, false));
+        assertEquals(30, TapSemantics.TAKE_TICKS);
+    }
+
+    @Test
     void finiteLavaTapConsumesItsSourceCauldron() {
         assertTrue(TapSemantics.shouldConsumeLavaSource(false));
         assertFalse(TapSemantics.shouldConsumeLavaSource(true));

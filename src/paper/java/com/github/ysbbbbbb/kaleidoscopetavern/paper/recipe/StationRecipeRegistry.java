@@ -19,6 +19,7 @@ import java.util.Set;
 
 /** Atomically replaceable runtime view of configurable station recipes. */
 public final class StationRecipeRegistry {
+    public static final int MAX_BARREL_STACK = 16;
     private final ContentCatalog content;
     private volatile Snapshot snapshot;
 
@@ -33,6 +34,10 @@ public final class StationRecipeRegistry {
     }
 
     public Optional<BarrelRecipe> barrel(String fluid, List<String> ingredients) {
+        return barrel(snapshot, fluid, ingredients);
+    }
+
+    private static Optional<BarrelRecipe> barrel(Snapshot snapshot, String fluid, List<String> ingredients) {
         Map<IngredientKey, BarrelRecipe> byIngredients =
                 snapshot.barrelByIngredients().get(fluid);
         return byIngredients == null
@@ -40,26 +45,20 @@ public final class StationRecipeRegistry {
                 : Optional.ofNullable(byIngredients.get(IngredientKey.of(ingredients)));
     }
 
-    /**
-     * Whether a full, closed barrel has all inputs needed to resolve its batch.
-     *
-     * <p>An exact recipe is ready immediately. A strict ingredient prefix waits
-     * for the missing inputs instead of entering the sparse ticker and turning
-     * into vinegar. A combination that can no longer become any recipe is
-     * complete for the configured fallback result.</p>
-     */
-    public boolean canBeginBarrel(String fluid, List<String> ingredients) {
-        if (fluid == null || fluid.isBlank()) {
-            return false;
+    /** Closing a full barrel commits even an incomplete recipe to the configured fallback. */
+    public BarrelBatch barrelBatch(String fluid, List<String> ingredients, int smallestStack) {
+        Snapshot current = snapshot;
+        Optional<BarrelRecipe> match = barrel(current, fluid, ingredients);
+        if (match.isEmpty()) {
+            BarrelFallback fallback = current.fallback();
+            return new BarrelBatch(fallback.id(), fallback.result(), fallback.unitTicks(), fallback.output());
         }
-        IngredientKey key = IngredientKey.of(ingredients);
-        Map<IngredientKey, BarrelRecipe> exact =
-                snapshot.barrelByIngredients().get(fluid);
-        if (exact != null && exact.containsKey(key)) {
-            return true;
-        }
-        Set<IngredientKey> candidates = snapshot.barrelPartial().get(fluid);
-        return candidates == null || !candidates.contains(key);
+        BarrelRecipe recipe = match.get();
+        int output = ingredients.isEmpty() ? MAX_BARREL_STACK : Math.min(MAX_BARREL_STACK, smallestStack);
+        return new BarrelBatch(recipe.id(), recipe.result(), recipe.unitTicks(), output);
+    }
+
+    public record BarrelBatch(String recipeId, String result, int unitTicks, int output) {
     }
 
     public Optional<BarrelRecipe> barrelById(String recipeId) {
@@ -105,7 +104,6 @@ public final class StationRecipeRegistry {
                             List<BarrelRecipe> barrelRecipes,
                             Map<String, BarrelRecipe> barrelById,
                             Map<String, Map<IngredientKey, BarrelRecipe>> barrelByIngredients,
-                            Map<String, Set<IngredientKey>> barrelPartial,
                             ShakerSpecialResults specialResults,
                             List<ShakerRecipe> shakerRecipes,
                             Map<IngredientKey, ShakerRecipe> shakerByIngredients,
@@ -115,7 +113,6 @@ public final class StationRecipeRegistry {
             Map<String, BarrelRecipe> byId = new LinkedHashMap<>();
             Map<String, Map<IngredientKey, BarrelRecipe>> barrelIngredients =
                     new LinkedHashMap<>();
-            Map<String, Set<IngredientKey>> barrelPartial = new LinkedHashMap<>();
             for (BarrelRecipe recipe : barrel) {
                 BarrelRecipe previous = byId.putIfAbsent(recipe.id(), recipe);
                 if (previous != null) {
@@ -129,8 +126,6 @@ public final class StationRecipeRegistry {
                 Map<IngredientKey, BarrelRecipe> exact = barrelIngredients.computeIfAbsent(
                         recipe.fluid(), ignored -> new LinkedHashMap<>());
                 keys.forEach(key -> exact.putIfAbsent(key, recipe));
-                barrelPartial.computeIfAbsent(recipe.fluid(), ignored -> new LinkedHashSet<>())
-                        .addAll(ingredientKeys(content, recipe.ingredients(), true));
             }
             if (byId.containsKey(source.fallback().id())) {
                 throw new IllegalArgumentException(
@@ -138,8 +133,6 @@ public final class StationRecipeRegistry {
             }
             barrelIngredients.replaceAll(
                     (fluid, index) -> Collections.unmodifiableMap(index));
-            barrelPartial.replaceAll(
-                    (fluid, index) -> Collections.unmodifiableSet(index));
             Map<String, ShakerRecipe> shakerIds = new LinkedHashMap<>();
             List<ShakerRecipe> shaker = List.copyOf(source.shakerRecipes());
             Map<IngredientKey, ShakerRecipe> shakerIngredients = new LinkedHashMap<>();
@@ -160,7 +153,6 @@ public final class StationRecipeRegistry {
             return new Snapshot(
                     source.fallback(), barrel, Map.copyOf(byId),
                     Collections.unmodifiableMap(barrelIngredients),
-                    Collections.unmodifiableMap(barrelPartial),
                     source.specialResults(), shaker,
                     Collections.unmodifiableMap(shakerIngredients),
                     Collections.unmodifiableSet(shakerPartials));

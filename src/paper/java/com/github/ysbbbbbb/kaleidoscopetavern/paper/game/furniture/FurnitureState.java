@@ -56,6 +56,17 @@ public final class FurnitureState {
         }
     }
 
+    public long longValue(String name, long fallback) {
+        return data.getLong(name, fallback);
+    }
+
+    public void putLong(String name, long value) {
+        if (!data.containsKey(name) || data.getLong(name) != value) {
+            data.putLong(name, value);
+            controller.markChanged();
+        }
+    }
+
     public boolean bool(String name) {
         return data.getBoolean(name, false);
     }

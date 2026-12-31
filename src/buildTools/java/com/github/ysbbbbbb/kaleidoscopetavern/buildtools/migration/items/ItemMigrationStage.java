@@ -98,8 +98,15 @@ public final class ItemMigrationStage {
             JsonObject data = readJson(path); String item = data.get("item").getAsString();
             ids.add(item.substring(item.indexOf(':') + 1)); int level = 0;
             for (JsonElement rawGroup : data.getAsJsonArray("effects")) { level++;
-                for (JsonElement raw : rawGroup.getAsJsonArray()) { JsonObject e = raw.getAsJsonObject();
-                    rows.add(new EffectRow(item, level, e.get("effect").getAsString(), e.get("duration").getAsInt()*20,
+                for (JsonElement raw : rawGroup.getAsJsonArray()) {
+                    JsonObject e = raw.getAsJsonObject();
+                    String effect = e.get("effect").getAsString();
+                    // The brewing wiki starts main effects at ordinary quality. The archived
+                    // Forge rum table alone also grants Bad Omen I at poor quality.
+                    if (level == 2 && item.equals(NAMESPACE + ":rum") && effect.equals("minecraft:bad_omen")) {
+                        continue;
+                    }
+                    rows.add(new EffectRow(item, level, effect, e.get("duration").getAsInt()*20,
                             e.get("amplifier").getAsInt(), e.get("probability").getAsDouble()));
                 }
             }

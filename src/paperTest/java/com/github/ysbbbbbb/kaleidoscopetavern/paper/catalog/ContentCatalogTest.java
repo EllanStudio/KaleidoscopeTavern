@@ -26,7 +26,32 @@ final class ContentCatalogTest {
         assertEquals(6, catalog.pressingRecipes().size());
         assertEquals(24, catalog.barrelRecipes().size());
         assertEquals(12, catalog.shakerRecipes().size());
-        assertEquals(270, catalog.effectEntryCount());
+        assertEquals(269, catalog.effectEntryCount());
+    }
+
+    @Test
+    void everyDrinkableBarrelOutputFollowsTheSixQualityTiers() {
+        Set<String> drinks = new LinkedHashSet<>();
+        catalog.barrelRecipes().forEach(recipe -> drinks.add(recipe.result()));
+        assertTrue(drinks.remove("kaleidoscope_tavern:molotov"));
+        drinks.add("kaleidoscope_tavern:vinegar");
+        assertEquals(24, drinks.size());
+        int[] tipsyTicks = {600, 600, 400, 200};
+        String tipsy = "kaleidoscope_tavern:slightly_tipsy";
+        for (String drink : drinks) {
+            assertEquals(List.of(new ContentCatalog.EffectSpec("minecraft:nausea", 600, 0, 1)),
+                    catalog.effects(drink, 1), drink);
+            assertEquals(List.of(new ContentCatalog.EffectSpec(tipsy, 900, 0, 1)),
+                    catalog.effects(drink, 2), drink);
+            for (int level = 3; level <= 6; level++) {
+                var effects = catalog.effects(drink, level);
+                assertTrue(effects.contains(new ContentCatalog.EffectSpec(tipsy, tipsyTicks[level - 3], 0, 1)),
+                        drink + " level " + level);
+                assertTrue(effects.stream().anyMatch(effect -> !effect.effect().equals(tipsy)), drink);
+            }
+        }
+        assertTrue(catalog.effects("kaleidoscope_tavern:rum", 3)
+                .contains(new ContentCatalog.EffectSpec("minecraft:bad_omen", 24_000, 1, 1)));
     }
 
     @Test
