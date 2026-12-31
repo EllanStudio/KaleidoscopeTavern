@@ -24,7 +24,9 @@ import org.bukkit.block.data.type.Beehive;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionType;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
@@ -50,7 +52,6 @@ public final class TapService implements TapBlockBehavior.Handler {
     private final StationService stations;
     private final ItemService items;
     private final TapAppearanceRegistry appearances;
-    private final boolean infiniteLavaFromTap;
     private final LavaCauldronLevelStore lavaCauldronLevels;
 
     public TapService(JavaPlugin plugin, StationService stations, ItemService items,
@@ -59,9 +60,11 @@ public final class TapService implements TapBlockBehavior.Handler {
         this.stations = stations;
         this.items = items;
         this.appearances = Objects.requireNonNull(appearances, "appearances");
-        this.infiniteLavaFromTap = plugin.getConfig()
-                .getBoolean("gameplay.infinite-lava-from-tap", true);
         this.lavaCauldronLevels = new LavaCauldronLevelStore(plugin);
+    }
+
+    private boolean infiniteLavaFromTap() {
+        return plugin.getConfig().getBoolean("gameplay.infinite-lava-from-tap", true);
     }
 
     public Listener lavaCauldronListener() {
@@ -114,9 +117,8 @@ public final class TapService implements TapBlockBehavior.Handler {
             }
         }
         if (source.getType() == Material.LAVA_CAULDRON) {
-            if (destination.getType() == Material.CAULDRON
-                    && (infiniteLavaFromTap
-                    || lavaCauldronLevels.level(source) == TapSemantics.FULL_LAVA_CAULDRON_LEVEL)) {
+            if (TapSemantics.canFillLavaCauldron(
+                    destination.getType() == Material.CAULDRON, infiniteLavaFromTap())) {
                 return new TapPlan(Kind.FILL_LAVA_CAULDRON, source, destination,
                         null, null, appearances.appearance(DirectOutput.LAVA));
             }
@@ -214,9 +216,9 @@ public final class TapService implements TapBlockBehavior.Handler {
         if (!completed) {
             return;
         }
-        if (plan.lavaSourceLevels() > 0
-                && TapSemantics.shouldConsumeLavaSource(infiniteLavaFromTap)) {
-            lavaCauldronLevels.consume(plan.source(), plan.lavaSourceLevels());
+        if (plan.kind() == Kind.BOTTLE_MOLOTOV
+                && TapSemantics.shouldConsumeLavaSource(infiniteLavaFromTap())) {
+            lavaCauldronLevels.consume(plan.source(), 1);
         }
         Location location = plan.destination().getLocation().add(0.5, 0.5, 0.5);
         if (plan.kind() != Kind.FILL_WATER_CAULDRON && plan.kind() != Kind.FILL_LAVA_CAULDRON) {
@@ -250,7 +252,12 @@ public final class TapService implements TapBlockBehavior.Handler {
             // SIMPLE_BOTTLES have no CE item definition; build from vanilla material.
             Material material = VANILLA_BOTTLE_MATERIALS.get(resultId);
             if (material != null) {
-                result = Optional.of(new ItemStack(material));
+                ItemStack stack = new ItemStack(material);
+                if (resultId.equals(PREFIX + "water_bottle") && stack.getItemMeta() instanceof PotionMeta meta) {
+                    meta.setBasePotionType(PotionType.WATER);
+                    stack.setItemMeta(meta);
+                }
+                result = Optional.of(stack);
             }
         }
         return result.isPresent() && replaceBottle(bottle, destination, resultId, result.get());
@@ -450,12 +457,5 @@ public final class TapService implements TapBlockBehavior.Handler {
     private record TapPlan(Kind kind, Block source, Block destination,
                            BukkitFurniture barrel, BottleCarrier bottle,
                            TapFlowAppearance appearance) {
-        private int lavaSourceLevels() {
-            return switch (kind) {
-                case BOTTLE_MOLOTOV -> 1;
-                case FILL_LAVA_CAULDRON -> TapSemantics.FULL_LAVA_CAULDRON_LEVEL;
-                default -> 0;
-            };
-        }
     }
 }

@@ -8,7 +8,9 @@ package com.github.ysbbbbbb.kaleidoscopetavern.paper.game.station;
  * the other eight ceiling blocks only operate the lid.</p>
  */
 public final class BarrelSemantics {
-    static final int CHECK_INTERVAL = 97;
+    static final int CAPACITY = 4_000;
+    static final int BUCKET = 1_000;
+    static final int SLOTS = 4;
     private static final double EPSILON = 1.0E-3;
 
     private BarrelSemantics() {
@@ -28,37 +30,43 @@ public final class BarrelSemantics {
         INVALID_CONTAINER
     }
 
-    /** One source {@code BarrelBlockEntity.tick} check for an active brew. */
-    static BrewState advance(int level, int remainingTicks, int unitTicks) {
-        if (level < 1 || level >= 6) {
-            return new BrewState(level, remainingTicks);
+    /** A sparse wake, a player query and tap completion all use the same world-tick deadline. */
+    static BrewState advance(int level, long dueTick, int unitTicks, long now) {
+        if (level < 1) return new BrewState(0, 0);
+        while (level < 6 && now >= dueTick) {
+            level++;
+            dueTick += (long) Math.max(1, unitTicks) * level;
         }
-        if (remainingTicks > 0) {
-            return new BrewState(level, remainingTicks - CHECK_INTERVAL);
-        }
-        int nextLevel = Math.min(level + 1, 6);
-        return new BrewState(nextLevel, nextLevel >= 6 ? -1 : Math.max(1, unitTicks) * nextLevel);
+        return level >= 6 ? new BrewState(6, 0) : new BrewState(level, dueTick);
     }
 
-    record BrewState(int level, int remainingTicks) {
-    }
-
-    /** Whether the source's next 97-tick barrel check can change gameplay state. */
-    static boolean needsTick(boolean open, int level, int fluidAmount, int capacity,
-                             boolean inputsReady) {
-        if (open) {
-            return false;
+    record BrewState(int level, long dueTick) {
+        long remainingTicks(long now) {
+            return Math.max(0L, dueTick - now);
         }
-        int brewLevel = Math.clamp(level, 0, 6);
-        return brewLevel >= 1 && brewLevel < 6
-                || brewLevel == 0 && fluidAmount >= capacity && inputsReady;
     }
 
-    /** Mirrors Minecraft's {@code StringUtil.formatTickDuration}. */
-    static String formatTickDuration(int ticks) {
-        int totalSeconds = Math.max(0, ticks) / 20;
-        int minutes = totalSeconds / 60;
-        int seconds = totalSeconds % 60;
+    static boolean canFill(int amount, String current, String incoming, boolean hasIngredients) {
+        return !hasIngredients && amount >= 0 && amount <= CAPACITY - BUCKET
+                && (amount == 0 || incoming.equals(current));
+    }
+
+    static boolean canDrain(int amount, boolean hasIngredients) {
+        return !hasIngredients && amount >= BUCKET;
+    }
+
+    static boolean ready(int amount, String fluid) {
+        return amount == CAPACITY && fluid != null && !fluid.isBlank();
+    }
+
+    static boolean needsTick(boolean open, int level) {
+        return !open && level >= 1 && level < 6;
+    }
+
+    static String formatTickDuration(long ticks) {
+        long totalSeconds = Math.ceilDiv(Math.max(0L, ticks), 20L);
+        long minutes = totalSeconds / 60;
+        long seconds = totalSeconds % 60;
         return minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
     }
 

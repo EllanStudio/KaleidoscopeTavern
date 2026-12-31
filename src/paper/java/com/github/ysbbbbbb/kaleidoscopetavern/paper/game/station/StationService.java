@@ -18,9 +18,11 @@ import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.tap.TapSemantics;
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.visual.DisplayVisual;
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.item.ItemService;
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.recipe.StationRecipeRegistry;
+import com.github.ysbbbbbb.kaleidoscopetavern.paper.recipe.StationRecipeRegistry.BarrelBatch;
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.recipe.StationRecipeSet.BarrelFallback;
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.recipe.StationRecipeSet.ShakerSpecialResults;
 import io.papermc.paper.event.player.PlayerStopUsingItemEvent;
+import net.kyori.adventure.text.Component;
 import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
 import net.momirealms.craftengine.bukkit.api.CraftEngineFurniture;
 import net.momirealms.craftengine.bukkit.api.event.FurnitureBreakEvent;
@@ -83,9 +85,9 @@ public final class StationService implements Listener {
     private static final String SHAKER = NAMESPACE + "shaker";
     private static final String EMPTY_GLASSWARE = NAMESPACE + "empty_glassware";
     private static final Key BARREL_KEY = Key.of(BARREL);
-    private static final int BARREL_CAPACITY = 4_000;
-    private static final int MAX_BARREL_SLOTS = 4;
-    private static final int MAX_BARREL_STACK = 16;
+    private static final int BARREL_CAPACITY = BarrelSemantics.CAPACITY;
+    private static final int MAX_BARREL_SLOTS = BarrelSemantics.SLOTS;
+    private static final int MAX_BARREL_STACK = StationRecipeRegistry.MAX_BARREL_STACK;
     // BarrelBlockEntityRender uses one visual per pair plus one per non-empty slot.
     private static final int MAX_BARREL_ITEM_VISUALS = MAX_BARREL_SLOTS * (MAX_BARREL_STACK / 2 + 1);
     // Swing triggers drive the third-person arm wave while the swing
@@ -434,7 +436,7 @@ public final class StationService implements Listener {
         }
         List<ItemStack> ingredients = items.shakerIngredients(shaker);
         if (!canMixShaker(ingredients)) {
-            player.sendActionBar(net.kyori.adventure.text.Component.translatable(
+            player.sendActionBar(Component.translatable(
                     "message.kaleidoscope_tavern.shaker.amount_too_low"));
             return InteractionResult.SUCCESS_AND_CANCEL;
         }
@@ -566,43 +568,35 @@ public final class StationService implements Listener {
         ItemStack hand = player.getInventory().getItemInMainHand();
         String handId = items.id(hand);
 
-        // BarrelBlock only delegates the top nine multiblock cells to the lid
-        // and inventory logic. Every lower cell is informational.
-        if (hit == BarrelSemantics.Hit.BODY) {
-            showBarrelBrewInfo(player, state);
+        // Even a rejected pour belongs to the barrel, never to the block behind it.
+        Optional<String> fluid = fluidFromBucket(handId);
+        if (fluid.isPresent()) {
+            suppressVanillaBucketEmpty(player);
+        }
+        if (isBarrelBrewing(state)) {
+            if (open) {
+                setBarrelOpen(furniture, false, false, true);
+            }
+            showBarrelBrewInfo(player, furniture, state);
             return true;
         }
-
-        // A closed lid is always opened first, regardless of the held item.
-        // Brewing barrels reject opening, and output remains accessible only
-        // through TapService just like IBarrel.doTapExtract in the source.
+        if (hit == BarrelSemantics.Hit.BODY) {
+            player.sendActionBar(Component.translatable("message.kaleidoscope_tavern.barrel.not_brewing"));
+            return true;
+        }
         if (!open) {
-            if (isBarrelBrewing(state)) {
-                messages.send(player, "barrel-brewing-cannot-open");
-                return false;
-            }
             setBarrelOpen(furniture, true, true, true);
             return true;
         }
-
-        // With an open barrel, an empty-hand click on any non-centre top cell
-        // closes the lid. The source's next 97-tick check decides whether a
-        // recipe can start; the CE furniture ticker deliberately preserves that delay.
         if (hit == BarrelSemantics.Hit.TOP_RIM) {
             if (hand.isEmpty()) {
                 setBarrelOpen(furniture, false, true, true);
+                if (isBarrelBrewing(state)) {
+                    showBarrelBrewInfo(player, furniture, state);
+                }
                 return true;
             }
-            return false;
-        }
-
-        if (isBarrelBrewing(state)) {
-            // This only repairs legacy/corrupt state where a brewing barrel
-            // was persisted open; normal gameplay is caught by the branch
-            // above and can never reach this combination.
-            setBarrelOpen(furniture, false, false, true);
-            messages.send(player, "barrel-brewing-cannot-open");
-            return true;
+            return fluid.isPresent();
         }
 
         if (hand.isEmpty()) {
@@ -620,49 +614,49 @@ public final class StationService implements Listener {
             return false;
         }
 
-        Optional<String> fluid = fluidFromBucket(handId);
-        if (fluid.isPresent()) {
-            List<ItemStack> stored = barrelIngredients(state);
-            String current = state.string("barrel_fluid");
-            int amount = state.integer("barrel_amount");
-            if (stored.isEmpty() && amount <= BARREL_CAPACITY - 1_000
-                    && (current == null || current.equals(fluid.get()))) {
-                if (player.getGameMode() != GameMode.CREATIVE) {
-                    hand.subtract(1);
-                }
-                state.putString("barrel_fluid", fluid.get());
-                state.integer("barrel_amount", amount + 1_000);
-                items.build("minecraft:bucket", player).ifPresent(bucket -> items.give(player, bucket));
-                suppressVanillaBucketEmpty(player);
-                furniture.location().getWorld().playSound(furniture.location(),
-                        "minecraft:item.bucket.empty", SoundCategory.BLOCKS, 0.9F, 1.0F);
-                refreshStationVisuals(furniture);
+        int amount = state.integer("barrel_amount");
+        String current = state.string("barrel_fluid");
+        if (fluid.isPresent() || handId.equals("minecraft:bucket")) {
+            boolean hasIngredients = !barrelIngredients(state).isEmpty();
+            if (hasIngredients) {
+                player.sendActionBar(Component.translatable("message.kaleidoscope_tavern.barrel."
+                        + (fluid.isPresent() ? "add_fluid_ingredient_not_empty" : "remove_fluid_ingredient_not_empty")));
                 return true;
             }
-            return false;
-        }
-
-        if (handId.equals("minecraft:bucket") && state.integer("barrel_amount") >= 1_000
-                && barrelIngredients(state).isEmpty()) {
-            String storedFluid = state.string("barrel_fluid");
-            Optional<String> bucketId = bucketForFluid(storedFluid);
-            if (bucketId.isPresent()) {
+            if (fluid.isPresent()) {
+                if (!BarrelSemantics.canFill(amount, current, fluid.get(), hasIngredients)) {
+                    return true;
+                }
+                state.putString("barrel_fluid", fluid.get());
+                state.integer("barrel_amount", amount + BarrelSemantics.BUCKET);
                 if (player.getGameMode() != GameMode.CREATIVE) {
                     hand.subtract(1);
+                    items.give(player, new ItemStack(Material.BUCKET));
                 }
-                items.build(bucketId.get(), player).ifPresent(result -> items.give(player, result));
-                // FluidUtils#fillItem plays the fluid's bucket-fill sound.
-                player.getWorld().playSound(player.getLocation(),
-                        "minecraft:item.bucket.fill", SoundCategory.PLAYERS, 1.0F, 1.0F);
-                int remaining = state.integer("barrel_amount") - 1_000;
+                furniture.location().getWorld().playSound(furniture.location(),
+                        "minecraft:item.bucket.empty", SoundCategory.BLOCKS, 0.9F, 1.0F);
+            } else {
+                if (!BarrelSemantics.canDrain(amount, hasIngredients)) {
+                    return true;
+                }
+                Optional<ItemStack> filled = bucketForFluid(current).flatMap(id -> items.build(id, player));
+                if (filled.isEmpty()) {
+                    return true;
+                }
+                int remaining = amount - BarrelSemantics.BUCKET;
                 state.integer("barrel_amount", remaining);
                 if (remaining == 0) {
                     state.clear("barrel_fluid");
                 }
-                refreshStationVisuals(furniture);
-                return true;
+                if (player.getGameMode() != GameMode.CREATIVE) {
+                    hand.subtract(1);
+                }
+                items.give(player, filled.get());
+                player.getWorld().playSound(player.getLocation(),
+                        "minecraft:item.bucket.fill", SoundCategory.PLAYERS, 1.0F, 1.0F);
             }
-            return false;
+            refreshStationVisuals(furniture);
+            return true;
         }
 
         // Forge FluidUtil treats bucket-like capability containers as fluid
@@ -672,9 +666,9 @@ public final class StationService implements Listener {
             return false;
         }
 
-        if (state.integer("barrel_amount") < BARREL_CAPACITY) {
+        if (!BarrelSemantics.ready(amount, current)) {
             messages.send(player, "barrel-fluid-not-full");
-            return false;
+            return true;
         }
 
         // ItemStackHandler accepts as much as fits in one matching/empty slot
@@ -699,8 +693,10 @@ public final class StationService implements Listener {
             return false;
         }
         if (matching >= 0) {
-            ItemStack existing = stored.get(matching);
+            // The most recently topped-up group is the next one recovered by an empty hand.
+            ItemStack existing = stored.remove(matching);
             existing.setAmount(existing.getAmount() + inserted);
+            stored.add(existing);
         } else {
             ItemStack added = hand.clone();
             added.setAmount(inserted);
@@ -714,34 +710,29 @@ public final class StationService implements Listener {
         return true;
     }
 
-    /** Mirrors {@code BarrelBlockEntity.tipBrewInfo} from the archived Forge source. */
-    private void showBarrelBrewInfo(Player player, FurnitureState state) {
-        if (!isBarrelBrewing(state)) {
-            player.sendActionBar(net.kyori.adventure.text.Component.translatable(
-                    "message.kaleidoscope_tavern.barrel.not_brewing"));
-            return;
-        }
-
+    private void showBarrelBrewInfo(Player player, BukkitFurniture barrel, FurnitureState state) {
+        long now = barrel.location().getWorld().getGameTime();
+        BarrelSemantics.BrewState brew = advanceBrew(state, now);
         String resultId = state.string("barrel_result", "");
-        net.kyori.adventure.text.Component resultName = items.build(resultId, player)
+        Component resultName = items.build(resultId, player)
                 .map(ItemStack::effectiveName)
-                .orElseGet(() -> net.kyori.adventure.text.Component.text(resultId));
-        net.kyori.adventure.text.Component count = net.kyori.adventure.text.Component.text(
+                .orElseGet(() -> Component.text(resultId));
+        Component count = Component.text(
                 Math.max(0, state.integer("barrel_output")));
-        int level = brewLevel(state);
-        net.kyori.adventure.text.Component quality = net.kyori.adventure.text.Component.translatable(
+        int level = brew.level();
+        Component quality = Component.translatable(
                 "message.kaleidoscope_tavern.barrel.brew_level." + level);
 
         if (level >= 6) {
-            player.sendActionBar(net.kyori.adventure.text.Component.translatable(
+            player.sendActionBar(Component.translatable(
                     "message.kaleidoscope_tavern.barrel.brew_info.full",
                     resultName, count, quality));
             return;
         }
 
-        net.kyori.adventure.text.Component remaining = net.kyori.adventure.text.Component.text(
-                BarrelSemantics.formatTickDuration(state.integer("barrel_time")));
-        player.sendActionBar(net.kyori.adventure.text.Component.translatable(
+        Component remaining = Component.text(
+                BarrelSemantics.formatTickDuration(brew.remainingTicks(now)));
+        player.sendActionBar(Component.translatable(
                 "message.kaleidoscope_tavern.barrel.brew_info.next",
                 resultName, count, quality, remaining));
     }
@@ -757,13 +748,15 @@ public final class StationService implements Listener {
         if (furniture == null || !furniture.isValid() || furniture.bukkitEntity() == null) {
             return;
         }
-        // 绝大多数关闭桶直接返回，不访问 StateController / CompoundTag。
-        if (!isBarrelOpen(furniture)) {
-            return;
-        }
         FurnitureState state = new FurnitureState(furniture);
         if (isBarrelBrewing(state)) {
-            setBarrelOpen(furniture, false, false, false);
+            if (isBarrelOpen(furniture)) {
+                setBarrelOpen(furniture, false, false, false);
+            }
+            advanceBrew(state, furniture.location().getWorld().getGameTime());
+        } else if (!isBarrelOpen(furniture)) {
+            // Older saves may have a sealed full barrel waiting for its first sparse check.
+            beginBrewing(furniture, state);
         }
     }
 
@@ -774,6 +767,10 @@ public final class StationService implements Listener {
         }
         boolean variantChanged = furniture.setVariant(
                 open ? "ground" : "ground_closed", true);
+        if (!open && !isBarrelOpen(furniture)) {
+            // Lock the result before refreshing the sparse schedule or accepting another click.
+            beginBrewing(furniture, new FurnitureState(furniture));
+        }
         if (refreshTickSchedule) {
             TickingFurnitureBehavior.refreshSchedule(
                     TickingFurnitureBehavior.Channel.BARREL, furniture);
@@ -816,44 +813,36 @@ public final class StationService implements Listener {
         return state.items("barrel_items");
     }
 
-    private boolean beginBrewing(BukkitFurniture furniture, FurnitureState state) {
-        if (state.integer("barrel_amount") < BARREL_CAPACITY) {
-            return false;
+    private void beginBrewing(BukkitFurniture furniture, FurnitureState state) {
+        String fluid = state.string("barrel_fluid");
+        if (isBarrelBrewing(state) || !BarrelSemantics.ready(state.integer("barrel_amount"), fluid)) {
+            return;
         }
-        String fluid = state.string("barrel_fluid", "");
         List<ItemStack> stored = barrelIngredients(state);
-        List<String> ingredientIds = stored.stream().map(items::id).toList();
-        if (!recipes.canBeginBarrel(fluid, ingredientIds)) {
-            return false;
-        }
-        Optional<BarrelRecipe> optional = recipes.barrel(fluid, ingredientIds);
-        String result;
-        String recipeId;
-        int unitTicks;
-        int outputCount;
-        if (optional.isPresent()) {
-            BarrelRecipe recipe = optional.get();
-            result = recipe.result();
-            recipeId = recipe.id();
-            unitTicks = recipe.unitTicks();
-            outputCount = stored.isEmpty() ? MAX_BARREL_STACK
-                    : Math.min(MAX_BARREL_STACK, stored.stream()
-                    .mapToInt(ItemStack::getAmount).min().orElse(1));
-        } else {
-            BarrelFallback fallback = recipes.fallback();
-            result = fallback.result();
-            recipeId = fallback.id();
-            unitTicks = fallback.unitTicks();
-            outputCount = fallback.output();
-        }
-        state.putString("barrel_recipe", recipeId);
-        state.putString("barrel_result", result);
-        state.integer("barrel_output", outputCount);
-        state.integer("barrel_unit", Math.max(1, unitTicks));
+        BarrelBatch batch = recipes.barrelBatch(fluid, stored.stream().map(items::id).toList(),
+                stored.stream().mapToInt(ItemStack::getAmount).min().orElse(MAX_BARREL_STACK));
+        state.putString("barrel_recipe", batch.recipeId());
+        state.putString("barrel_result", batch.result());
+        state.integer("barrel_output", batch.output());
+        state.integer("barrel_unit", batch.unitTicks());
         state.integer("barrel_level", 1);
-        state.integer("barrel_time", Math.max(1, unitTicks));
-        state.clear("barrel_fluid", "barrel_amount", "barrel_items");
-        return true;
+        state.putLong("barrel_due", furniture.location().getWorld().getGameTime() + batch.unitTicks());
+        state.clear("barrel_fluid", "barrel_amount", "barrel_items", "barrel_time");
+    }
+
+    private BarrelSemantics.BrewState advanceBrew(FurnitureState state, long now) {
+        // Convert legacy countdowns once. Subsequent reads only dirty the furniture at a level change.
+        long due = state.longValue("barrel_due", now + state.integer("barrel_time"));
+        BarrelSemantics.BrewState brew = BarrelSemantics.advance(
+                brewLevel(state), due, state.integer("barrel_unit"), now);
+        state.integer("barrel_level", brew.level());
+        if (brew.level() >= 6) {
+            state.clear("barrel_due", "barrel_time");
+        } else {
+            state.putLong("barrel_due", brew.dueTick());
+            state.clear("barrel_time");
+        }
+        return brew;
     }
 
     private int brewLevel(FurnitureState state) {
@@ -889,7 +878,7 @@ public final class StationService implements Listener {
             return false;
         }
         if (catalog.hasDrinkEffects(handId) && items.brewLevel(hand) < 4) {
-            player.sendMessage(net.kyori.adventure.text.Component.translatable(
+            player.sendMessage(Component.translatable(
                     "message.kaleidoscope_tavern.shaker.brew_level_too_low"));
             return true;
         }
@@ -1109,15 +1098,18 @@ public final class StationService implements Listener {
         String resultId = state.string("barrel_result");
         String recipeId = state.string("barrel_recipe");
         int remaining = state.integer("barrel_output");
+        // A quality boundary can fall inside the tap's 30-tick animation.
+        int level = advanceBrew(state, barrel.location().getWorld().getGameTime()).level();
         Optional<ItemStack> built = items.build(resultId, context)
-                .map(result -> items.withBrewLevel(result, brewLevel(state)));
+                .map(result -> items.withBrewLevel(result, level));
         if (built.isEmpty() || !receiver.test(built.get())) {
             return false;
         }
         state.integer("barrel_output", remaining - 1);
         if (remaining == 1) {
             state.clear("barrel_recipe", "barrel_result", "barrel_output", "barrel_unit",
-                    "barrel_started", "barrel_level", "barrel_time");
+                    "barrel_started", "barrel_level", "barrel_time", "barrel_due");
+            TickingFurnitureBehavior.refreshSchedule(TickingFurnitureBehavior.Channel.BARREL, barrel);
         }
         if (context != null) {
             Bukkit.getPluginManager().callEvent(new TavernBarrelTapEvent(context, barrel.location(),
@@ -1131,37 +1123,17 @@ public final class StationService implements Listener {
             return false;
         }
         FurnitureState state = new FurnitureState(furniture);
-        int level = state.integer("barrel_level");
-        if (level >= 6) {
+        if (!isBarrelBrewing(state)) {
             return false;
         }
-        if (level >= 1) {
-            BarrelSemantics.BrewState next = BarrelSemantics.advance(
-                    level, state.integer("barrel_time"), state.integer("barrel_unit"));
-            state.integer("barrel_level", next.level());
-            state.integer("barrel_time", next.remainingTicks());
-            return next.level() < 6;
-        }
-        return beginBrewing(furniture, state);
+        return advanceBrew(state, furniture.location().getWorld().getGameTime()).level() < 6;
     }
 
     private boolean shouldTickBarrel(BukkitFurniture furniture) {
         if (furniture == null || isBarrelOpen(furniture)) {
             return false;
         }
-        FurnitureState state = new FurnitureState(furniture);
-        int level = state.integer("barrel_level");
-        int amount = state.integer("barrel_amount");
-        boolean inputsReady = false;
-        if (level <= 0 && amount >= BARREL_CAPACITY) {
-            String fluid = state.string("barrel_fluid", "");
-            List<String> ingredientIds = barrelIngredients(state).stream()
-                    .map(items::id)
-                    .toList();
-            inputsReady = recipes.canBeginBarrel(fluid, ingredientIds);
-        }
-        return BarrelSemantics.needsTick(false,
-                level, amount, BARREL_CAPACITY, inputsReady);
+        return BarrelSemantics.needsTick(false, brewLevel(new FurnitureState(furniture)));
     }
 
     private void refreshStationVisuals(BukkitFurniture furniture) {
