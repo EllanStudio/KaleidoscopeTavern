@@ -6,12 +6,8 @@
     32
   ],
   "textures": {
-    "1": {
-      "sprite": "kaleidoscope_tavern:block/mixology/depth_charge",
-      "force_translucent": true
-    },
-    "particle": "block/glass",
-    "opaque_detail": "kaleidoscope_tavern:furniture/placed_drink/opaque/kaleidoscope_tavern/block/mixology/depth_charge"
+    "1": "kaleidoscope_tavern:block/mixology/depth_charge",
+    "particle": "block/glass"
   },
   "elements": [
     {
@@ -580,7 +576,7 @@
             2.5,
             10
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "east": {
           "uv": [
@@ -589,7 +585,7 @@
             2.5,
             10
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "south": {
           "uv": [
@@ -598,7 +594,7 @@
             2.5,
             10
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "west": {
           "uv": [
@@ -607,7 +603,7 @@
             2.5,
             10
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "up": {
           "uv": [
@@ -617,7 +613,7 @@
             8
           ],
           "rotation": 270,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "down": {
           "uv": [
@@ -627,7 +623,7 @@
             8
           ],
           "rotation": 90,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         }
       }
     },
@@ -660,7 +656,7 @@
             5,
             16
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "east": {
           "uv": [
@@ -669,7 +665,7 @@
             0,
             16
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "south": {
           "uv": [
@@ -678,7 +674,7 @@
             5,
             16
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "west": {
           "uv": [
@@ -687,7 +683,7 @@
             0,
             16
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "up": {
           "uv": [
@@ -697,7 +693,7 @@
             10
           ],
           "rotation": 180,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "down": {
           "uv": [
@@ -707,7 +703,7 @@
             10
           ],
           "rotation": 180,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         }
       }
     },
@@ -740,7 +736,7 @@
             0,
             16
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "east": {
           "uv": [
@@ -749,7 +745,7 @@
             5,
             16
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "south": {
           "uv": [
@@ -758,7 +754,7 @@
             0,
             16
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "west": {
           "uv": [
@@ -767,7 +763,7 @@
             5,
             16
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "up": {
           "uv": [
@@ -777,7 +773,7 @@
             10
           ],
           "rotation": 270,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "down": {
           "uv": [
@@ -787,7 +783,7 @@
             10
           ],
           "rotation": 90,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         }
       }
     },
@@ -820,7 +816,7 @@
             2.5,
             2.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "east": {
           "uv": [
@@ -830,7 +826,7 @@
             3
           ],
           "rotation": 90,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "south": {
           "uv": [
@@ -840,7 +836,7 @@
             0
           ],
           "rotation": 180,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "west": {
           "uv": [
@@ -850,7 +846,7 @@
             3
           ],
           "rotation": 90,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "up": {
           "uv": [
@@ -860,7 +856,7 @@
             5
           ],
           "rotation": 90,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "down": {
           "uv": [
@@ -870,7 +866,7 @@
             5
           ],
           "rotation": 90,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         }
       }
     },

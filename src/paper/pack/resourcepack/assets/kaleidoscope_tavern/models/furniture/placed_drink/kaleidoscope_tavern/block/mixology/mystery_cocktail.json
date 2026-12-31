@@ -6,12 +6,8 @@
     32
   ],
   "textures": {
-    "0": {
-      "sprite": "kaleidoscope_tavern:block/mixology/mystery_cocktail",
-      "force_translucent": true
-    },
-    "particle": "minecraft:block/glass",
-    "opaque_detail": "kaleidoscope_tavern:furniture/placed_drink/opaque/kaleidoscope_tavern/block/mixology/mystery_cocktail"
+    "0": "kaleidoscope_tavern:block/mixology/mystery_cocktail",
+    "particle": "minecraft:block/glass"
   },
   "elements": [
     {
@@ -901,7 +897,7 @@
             2,
             12
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "east": {
           "uv": [
@@ -910,7 +906,7 @@
             2,
             12
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "south": {
           "uv": [
@@ -919,7 +915,7 @@
             2,
             12
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "west": {
           "uv": [
@@ -928,7 +924,7 @@
             2,
             12
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "up": {
           "uv": [
@@ -937,7 +933,7 @@
             2,
             9.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         },
         "down": {
           "uv": [
@@ -946,7 +942,7 @@
             2,
             9.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#0"
         }
       }
     }

@@ -45604,7 +45604,7 @@
         },
         {
           "type": "kaleidoscope_tavern:station_visual_furniture",
-          "max_elements": 17,
+          "max_elements": 37,
           "view_range": 2.5
         },
         {

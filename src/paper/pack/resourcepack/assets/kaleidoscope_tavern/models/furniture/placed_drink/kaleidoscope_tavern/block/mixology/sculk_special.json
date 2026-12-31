@@ -6,12 +6,8 @@
     32
   ],
   "textures": {
-    "1": {
-      "sprite": "kaleidoscope_tavern:block/mixology/sculk_special",
-      "force_translucent": true
-    },
-    "particle": "minecraft:block/glass",
-    "opaque_detail": "kaleidoscope_tavern:furniture/placed_drink/opaque/kaleidoscope_tavern/block/mixology/sculk_special"
+    "1": "kaleidoscope_tavern:block/mixology/sculk_special",
+    "particle": "minecraft:block/glass"
   },
   "elements": [
     {
@@ -869,7 +865,7 @@
             8,
             15.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "east": {
           "uv": [
@@ -878,7 +874,7 @@
             0,
             2
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "south": {
           "uv": [
@@ -887,7 +883,7 @@
             5.5,
             15.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "west": {
           "uv": [
@@ -896,7 +892,7 @@
             0,
             2
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "up": {
           "uv": [
@@ -905,7 +901,7 @@
             2.5,
             0
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "down": {
           "uv": [
@@ -914,7 +910,7 @@
             2.5,
             0
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         }
       }
     },
@@ -946,7 +942,7 @@
             5.5,
             15.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "east": {
           "uv": [
@@ -955,7 +951,7 @@
             0,
             2
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "south": {
           "uv": [
@@ -964,7 +960,7 @@
             8,
             15.5
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "west": {
           "uv": [
@@ -973,7 +969,7 @@
             0,
             2
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "up": {
           "uv": [
@@ -982,7 +978,7 @@
             2.5,
             0
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "down": {
           "uv": [
@@ -991,7 +987,7 @@
             2.5,
             0
           ],
-          "texture": "#opaque_detail"
+          "texture": "#1"
         }
       }
     }
