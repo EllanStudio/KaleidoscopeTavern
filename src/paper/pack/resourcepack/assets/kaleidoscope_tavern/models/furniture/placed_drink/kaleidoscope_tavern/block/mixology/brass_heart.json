@@ -2,12 +2,8 @@
   "format_version": "1.9.0",
   "credit": "Made with Blockbench",
   "textures": {
-    "1": {
-      "sprite": "kaleidoscope_tavern:block/mixology/brass_heart",
-      "force_translucent": true
-    },
-    "particle": "block/glass",
-    "opaque_detail": "kaleidoscope_tavern:furniture/placed_drink/opaque/kaleidoscope_tavern/block/mixology/brass_heart"
+    "1": "kaleidoscope_tavern:block/mixology/brass_heart",
+    "particle": "block/glass"
   },
   "elements": [
     {
@@ -856,7 +852,7 @@
             7
           ],
           "rotation": 270,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         },
         "south": {
           "uv": [
@@ -866,7 +862,7 @@
             7
           ],
           "rotation": 90,
-          "texture": "#opaque_detail"
+          "texture": "#1"
         }
       }
     },

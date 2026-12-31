@@ -3,10 +3,7 @@
   "credit": "Made with Blockbench",
   "ambientocclusion": false,
   "textures": {
-    "0": {
-      "sprite": "kaleidoscope_tavern:block/brew/empty_bottle",
-      "force_translucent": true
-    },
+    "0": "kaleidoscope_tavern:block/brew/empty_bottle",
     "particle": "kaleidoscope_tavern:block/brew/empty_bottle"
   },
   "elements": [
