@@ -33,7 +33,7 @@ jobs:
           if [[ -n "$CE_VERSION" ]]; then
             args+=("-Pcraft_engine_version=$CE_VERSION" "-Pcraft_engine_proxy_version=$CE_VERSION")
           fi
-          ./gradlew clean build --stacktrace "${args[@]}"
+          ./gradlew clean build --continue --stacktrace "${args[@]}"
       - name: Verify plugin identity, events and pack, then export distribution
         run: |
           python3 .github/scripts/export.py
@@ -52,7 +52,7 @@ jobs:
           name: verification-reports
           path: |
             build/reports/
-            build/test-results/test/*.xml
+            build/test-results/*/*.xml
             src/paper/pack/configuration/migration-report.json
             src/paper/resources/catalog/
             src/paper/resources/recipes/

@@ -243,7 +243,7 @@ public final class SourceTokenValidator {
                 "DisplayData.TextDisplayData.BackgroundColor",
                 "ClientboundAddEntityPacketProxy.INSTANCE.newInstance",
                 "ClientboundRemoveEntitiesPacketProxy.INSTANCE.newInstance",
-                "player.sendPackets", "public void gatherElements",
+                "DisplayPackets.sendAll(player,", "public void gatherElements",
                 "public static void bindInteraction(", "public static void unbindInteraction("},
                 "board_text CE packet element contract");
         addRequired(PAPER + "catalog/ContentCatalog.java", new String[] {
@@ -426,12 +426,22 @@ public final class SourceTokenValidator {
                 "state.with(\n                    facingProperty"},
                 "ConnectedBlockBehavior must not duplicate CE lifecycle/static config");
         addRequired(GAME + "grape/TrellisBlockShape.java", new String[] {
-                "implements BlockShape", "definition.defaultState()",
+                "extends CompatibleBlockShape", "definition.defaultState()",
                 "getOptionalCustomBlockState(minecraftState)",
                 "Property.formatValue(", "COLLISION_SHAPES.computeIfAbsent(",
-                "SELECTION_SHAPES.computeIfAbsent(",
-                "public Object getSupportShape"},
+                "SELECTION_SHAPES.computeIfAbsent("},
                 "CE trellis delegates must resolve the current shared block state");
+        addRequired(GAME + "grape/CompatibleBlockShape.java", new String[] {
+                "implements BlockShape", "getSupportShape(Object block, Object[] args)",
+                "getSupportShape(Object block, Object state, Object level, Object pos)",
+                "Query.SUPPORT.delegate(original, block,"},
+                "CE trellis delegates must support array and positional shape callbacks");
+        addRequired(GAME + "visual/DisplayPackets.java", new String[] {
+                "NetWorkUser.class", "sendBundlePacket", "sendPackets", "MethodHandles.insertArguments"},
+                "CE display packets must support both network APIs");
+        addRequired(GAME + "furniture/LifecycleFurnitureBehavior.java", new String[] {
+                "void onVariantLoad()", "void onVariantChange(FurnitureVariant previousVariant)"},
+                "CE furniture must reindex moved variants on both controller APIs");
         addRequired(GAME + "furniture/AnimatedItemFurnitureBehavior.java", new String[] {
                 "implements FurnitureElement", "EntityTypesProxy.ITEM_DISPLAY",
                 "private static final Map<UUID, Controller> LOADED = new HashMap<>()",
@@ -634,7 +644,7 @@ public final class SourceTokenValidator {
                 "DisplayData.LeftRotation.addEntityData(",
                 "ClientboundAddEntityPacketProxy.INSTANCE.newInstance",
                 "ClientboundRemoveEntitiesPacketProxy.INSTANCE.newInstance",
-                "player.sendPackets", "public void gatherElements"},
+                "DisplayPackets.sendAll(player,", "public void gatherElements"},
                 "station_visual CE packet element missing");
         addStale(GAME + "station/StationVisualFurnitureBehavior.java", new String[] {
                 "org.bukkit.entity.ItemDisplay", "PersistentDataType", "World.spawn",
@@ -810,7 +820,7 @@ public final class SourceTokenValidator {
                 "new Quaternionf().rotateX((float) Math.toRadians(visual.xRot()))",
                 "0, position.yRot()",
                 "ClientboundAddEntityPacketProxy.INSTANCE.newInstance",
-                "player.sendPackets", "public void gatherElements"},
+                "DisplayPackets.sendAll(player,", "public void gatherElements"},
                 "storage_visual batched CE packet element missing");
         addStale(GAME + "storage/StorageVisualFurnitureBehavior.java", new String[] {
                 "org.bukkit.entity.ItemDisplay", "PersistentDataType", "World.spawn",
