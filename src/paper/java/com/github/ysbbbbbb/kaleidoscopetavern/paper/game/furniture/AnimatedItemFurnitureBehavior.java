@@ -1,5 +1,6 @@
 package com.github.ysbbbbbb.kaleidoscopetavern.paper.game.furniture;
 
+import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.visual.DisplayPackets;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.momirealms.craftengine.bukkit.entity.data.DisplayData;
 import net.momirealms.craftengine.bukkit.entity.furniture.BukkitFurniture;
@@ -261,12 +262,12 @@ public final class AnimatedItemFurnitureBehavior extends FurnitureBehaviorTempla
                 packets.add(ClientboundSetEntityDataPacketProxy.INSTANCE.newInstance(
                         entityIds[index], initialMetadata(player, visual)));
             }
-            player.sendPackets(packets, false);
+            DisplayPackets.sendAll(player, packets);
         }
 
         @Override
         public void hide(Player player) {
-            player.sendPacket(removePacket, false);
+            DisplayPackets.send(player, removePacket);
         }
 
         @Override
@@ -291,7 +292,7 @@ public final class AnimatedItemFurnitureBehavior extends FurnitureBehaviorTempla
                 packets.add(ClientboundSetEntityDataPacketProxy.INSTANCE.newInstance(
                         entityIds[index], metadata));
             }
-            furniture.trackedBy().forEach(player -> player.sendPackets(packets, false));
+            furniture.trackedBy().forEach(player -> DisplayPackets.sendAll(player, packets));
         }
 
         private void updatePosition() {
@@ -308,7 +309,7 @@ public final class AnimatedItemFurnitureBehavior extends FurnitureBehaviorTempla
                         furniture.location().getX(), furniture.location().getY(),
                         furniture.location().getZ(), visual.yRot(), visual.xRot(), false));
             }
-            furniture.trackedBy().forEach(player -> player.sendPackets(packets, false));
+            furniture.trackedBy().forEach(player -> DisplayPackets.sendAll(player, packets));
         }
 
         private List<Visual> visuals() {

@@ -1,6 +1,7 @@
 package com.github.ysbbbbbb.kaleidoscopetavern.paper.game.storage;
 
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.furniture.VirtualEntityIdentity;
+import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.visual.DisplayPackets;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.momirealms.craftengine.bukkit.entity.data.DisplayData;
 import net.momirealms.craftengine.bukkit.entity.furniture.BukkitFurniture;
@@ -214,7 +215,7 @@ public final class StorageVisualFurnitureBehavior extends FurnitureBehaviorTempl
 
         @Override
         public void hide(Player player) {
-            player.sendPacket(removePacket, false);
+            DisplayPackets.send(player, removePacket);
         }
 
         @Override
@@ -255,7 +256,7 @@ public final class StorageVisualFurnitureBehavior extends FurnitureBehaviorTempl
                         entityIds[slot], metadata));
             }
             if (!packets.isEmpty()) {
-                player.sendPackets(packets, false);
+                DisplayPackets.sendAll(player, packets);
             }
         }
     }

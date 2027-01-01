@@ -115,7 +115,7 @@ public final class DifferentialItemDisplayElement {
     public void hide(Player player) {
         ViewerState state = viewerStates.remove(player);
         if (state != null && state.visibleCount > 0) {
-            player.sendPacket(removePacket(0, state.visibleCount), false);
+            DisplayPackets.send(player, removePacket(0, state.visibleCount));
         }
     }
 
@@ -248,7 +248,7 @@ public final class DifferentialItemDisplayElement {
             return;
         }
         if (sharedPackets != null) {
-            player.sendPackets(sharedPackets, false);
+            DisplayPackets.sendAll(player, sharedPackets);
             return;
         }
         sendOps(player, currentPrepared, ops, generation, currentPrepared.length);
@@ -324,7 +324,7 @@ public final class DifferentialItemDisplayElement {
                 default -> throw new AssertionError("unreachable op type");
             }
         }
-        player.sendPackets(packets, false);
+        DisplayPackets.sendAll(player, packets);
     }
 
     private record ViewerState(long generation, int visibleCount) {

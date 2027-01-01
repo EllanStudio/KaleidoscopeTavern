@@ -1,0 +1,17 @@
+name: Build CE 26.12
+
+on:
+  push:
+    branches: [update/craftengine-26.12]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # build-plugin.yml also builds the latest 26.12.x from gradle.properties
+  # directly on push. Check the oldest 26.12 API with the identical pipeline.
+  first-december-api:
+    uses: ./.github/workflows/build-plugin.yml
+    with:
+      ce-version: '26.12'

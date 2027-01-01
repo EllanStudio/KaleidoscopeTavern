@@ -1,6 +1,7 @@
 package com.github.ysbbbbbb.kaleidoscopetavern.paper.game.board;
 
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.furniture.VirtualEntityIdentity;
+import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.visual.DisplayPackets;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
@@ -639,7 +640,7 @@ public final class ChalkboardBlockBehavior extends BukkitBlockBehavior
 
         @Override
         public void hide(Player player) {
-            player.sendPacket(removePacket, false);
+            DisplayPackets.send(player, removePacket);
         }
 
         @Override
@@ -693,7 +694,7 @@ public final class ChalkboardBlockBehavior extends BukkitBlockBehavior
                 packets.add(ClientboundSetEntityDataPacketProxy.INSTANCE.newInstance(
                         entityIds[index], metadata));
             }
-            player.sendPackets(packets, false);
+            DisplayPackets.sendAll(player, packets);
         }
     }
 }

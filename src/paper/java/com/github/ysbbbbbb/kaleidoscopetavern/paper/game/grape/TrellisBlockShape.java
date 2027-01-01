@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * The visual state remains non-occluding and is still rendered by an item
  * display; only the server-side shape delegate changes.
  */
-public final class TrellisBlockShape implements BlockShape {
+public final class TrellisBlockShape extends CompatibleBlockShape {
     private static final String PREFIX = "kaleidoscope_tavern:";
     private static final List<String> BLOCK_IDS = List.of(
             "trellis", "grapevine_trellis", "ice_grapevine_trellis", "gold_grapevine_trellis");
@@ -38,11 +38,10 @@ public final class TrellisBlockShape implements BlockShape {
     private static final Map<String, Object> COLLISION_SHAPES =
             new ConcurrentHashMap<>();
 
-    private final BlockShape original;
     private final Property<?> typeProperty;
 
     private TrellisBlockShape(BlockShape original, Property<?> typeProperty) {
-        this.original = original;
+        super(original);
         this.typeProperty = typeProperty;
     }
 
@@ -87,29 +86,15 @@ public final class TrellisBlockShape implements BlockShape {
     }
 
     @Override
-    public Object getShape(Object thisBlock, Object[] args) {
-        String type = type(args[0]);
-        return type == null ? original.getShape(thisBlock, args)
-                : SELECTION_SHAPES.computeIfAbsent(
-                        type, key -> combine(selectionBoxes(key)));
-    }
-
-    @Override
-    public Object getCollisionShape(Object thisBlock, Object[] args) {
-        String type = type(args[0]);
-        return type == null ? original.getCollisionShape(thisBlock, args)
-                : COLLISION_SHAPES.computeIfAbsent(
-                        type, key -> combine(collisionBoxes(key)));
-    }
-
-    @Override
-    public Object getSupportShape(Object thisBlock, Object[] args) {
-        // Vanilla Block#getBlockSupportShape delegates to the collision shape,
-        // which is also what the source TrellisBlock inherited.
-        String type = type(args[0]);
-        return type == null ? original.getSupportShape(thisBlock, args)
-                : COLLISION_SHAPES.computeIfAbsent(
-                        type, key -> combine(collisionBoxes(key)));
+    Object resolve(Object state, boolean selection) {
+        String type = type(state);
+        if (type == null) {
+            return null;
+        }
+        // Vanilla support uses the collision shape, as did the source TrellisBlock.
+        return selection
+                ? SELECTION_SHAPES.computeIfAbsent(type, key -> combine(selectionBoxes(key)))
+                : COLLISION_SHAPES.computeIfAbsent(type, key -> combine(collisionBoxes(key)));
     }
 
     private String type(Object minecraftState) {

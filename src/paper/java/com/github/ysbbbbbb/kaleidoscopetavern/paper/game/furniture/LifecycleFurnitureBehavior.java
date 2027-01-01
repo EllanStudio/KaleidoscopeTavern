@@ -329,12 +329,14 @@ public final class LifecycleFurnitureBehavior extends FurnitureBehaviorTemplate 
             deliveredReason = null;
         }
 
-        /**
-         * CraftEngine 的 {@code moveTo} 只更新 location 并重建变体，不触发
-         * onLoad/onUnload；这里在 onVariantChange 中按新位置重索引，否则
-         * {@link #atBlock} 的精确列查询会在家具移动后查不到它。
-         */
+        // CE rebuilds a moved variant after updating the location, without an
+        // onLoad/onUnload pair. Keep the spatial index in sync on both APIs.
         @Override
+        public void onVariantLoad() {
+            reindexIfMoved();
+        }
+
+        // CE 26.9.2 dispatches this signature instead of onVariantLoad().
         public void onVariantChange(FurnitureVariant previousVariant) {
             reindexIfMoved();
         }

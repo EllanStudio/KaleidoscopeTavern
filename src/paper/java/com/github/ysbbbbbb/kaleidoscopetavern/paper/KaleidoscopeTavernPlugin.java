@@ -81,17 +81,14 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.logging.Level;
 
-/** Paper 26.2 entry point for the CraftEngine rewrite. */
+/** Paper 26.3 entry point for the CraftEngine rewrite. */
 public final class KaleidoscopeTavernPlugin extends JavaPlugin implements Listener, TabExecutor {
     private static final String NAMESPACE = "kaleidoscope_tavern";
     private static final int EXPECTED_ITEMS = 571; // 157 public items + 414 private render helpers
     private static final int EXPECTED_BLOCKS = 44;
     private static final int EXPECTED_FURNITURE = 116;
-    // 已验证的 CraftEngine 版本。低于 26.9.1 直接拒绝启动（使用了
-    // dynamicRenderer()、无参 FurnitureController.onUnload()、
-    // FurnitureElement.gatherInteractableEntityId(IntConsumer)、
-    // PrioritizedFallOnHandler、BlockEntityElement Experimental / NMS proxy
-    // 等非稳定 API），高于已验证版本仅警告。
+    // 26.9.1 introduced the IntConsumer furniture ABI. BlockShape, variant
+    // callbacks and display packets are adapted independently at runtime.
     private static final int MIN_CE_MAJOR = 26;
     private static final int MIN_CE_MINOR = 9;
     private static final int MIN_CE_PATCH = 1;
@@ -354,10 +351,9 @@ public final class KaleidoscopeTavernPlugin extends JavaPlugin implements Listen
                     + "PrioritizedFallOnHandler / BlockEntityElement Experimental / NMS proxy "
                     + "等非稳定 API），拒绝启动。");
             getServer().getPluginManager().disablePlugin(this);
-        } else if (versionComparison > 0) {
+        } else if (compareVersion(parts, 26, 12, 3) > 0) {
             getLogger().warning("CraftEngine " + craftEngine.getPluginMeta().getVersion()
-                    + " 高于已验证的 " + MIN_CE_MAJOR + "." + MIN_CE_MINOR
-                    + "." + MIN_CE_PATCH
+                    + " 高于当前适配目标 26.12.3"
                     + "，压榨桶 BlockEntityElement 属于 Experimental API，"
                     + "建议实测后再正式启用。");
         }

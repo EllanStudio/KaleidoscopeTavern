@@ -11,7 +11,7 @@ repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.momirealms.net/releases/")
-    maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
+    maven("https://repo.extendedclip.com/releases/")
     maven("https://repo.catnies.top/releases")
 }
 
@@ -25,7 +25,14 @@ val embeddedLibraries = configurations.create("embeddedLibraries") {
     isCanBeResolved = true
 }
 
+// 26.9.2 was distributed as a server plugin only. 26.9.1 is the last
+// published 26.9 core and has the same shape and network signatures.
+val legacyCore = configurations.create("legacyCore") {
+    isCanBeConsumed = false
+}
+
 dependencies {
+    legacyCore("net.momirealms:craft-engine-core:26.9.1")
     compileOnly("io.papermc.paper:paper-api:${providers.gradleProperty("paper_version").get()}")
     compileOnly("net.momirealms:craft-engine-core:${providers.gradleProperty("craft_engine_version").get()}")
     compileOnly("net.momirealms:craft-engine-bukkit:${providers.gradleProperty("craft_engine_version").get()}")
@@ -43,7 +50,7 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:5.14.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("net.momirealms:craft-engine-core:${providers.gradleProperty("craft_engine_version").get()}")
-    // CraftEngine 26.9.1 publishes core as a shadowed release artifact; the
+    // CraftEngine 26.12 publishes core as a shadowed release artifact; the
     // former craft-engine-adventure companion stopped at 26.7.4.
     // MiniMessage round-trips in CustomEffectHudSemanticsTest use the same
     // adventure version Paper ships at runtime.
@@ -139,7 +146,7 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-Xlint:all")
 }
 
-tasks.test {
+tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     // Keep local verification viable beside a running game server and make
     // CI memory use deterministic. These tests are small, pure semantic
@@ -147,6 +154,16 @@ tasks.test {
     maxHeapSize = "128m"
     maxParallelForks = 1
     jvmArgs("-XX:MaxMetaspaceSize=128m")
+}
+
+val legacyAdapterTest = tasks.register<Test>("legacyAdapterTest") {
+    description = "Run the compiled CE 26.12 adapters on the last published 26.9 core."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = legacyCore + sourceSets.test.get().runtimeClasspath.filter {
+        !it.name.startsWith("craft-engine-core-")
+    }
+    include("**/CompatibleBlockShapeTest.class", "**/DisplayPacketsTest.class")
 }
 
 tasks.jar {
@@ -207,5 +224,5 @@ val validateServerStateBudget = tasks.register<JavaExec>("validateServerStateBud
 }
 
 tasks.named("check") {
-    dependsOn("validatePack", validateServerStateBudget, verifyPluginJar)
+    dependsOn("validatePack", validateServerStateBudget, verifyPluginJar, legacyAdapterTest)
 }

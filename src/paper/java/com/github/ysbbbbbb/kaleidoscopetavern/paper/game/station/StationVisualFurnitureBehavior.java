@@ -1,6 +1,7 @@
 package com.github.ysbbbbbb.kaleidoscopetavern.paper.game.station;
 
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.furniture.VirtualEntityIdentity;
+import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.visual.DisplayPackets;
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.visual.DisplayVisual;
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.visual.DisplayVisualDiff;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -332,7 +333,7 @@ public final class StationVisualFurnitureBehavior extends FurnitureBehaviorTempl
         public void hide(Player player) {
             ViewerState state = viewerStates.remove(player);
             if (state != null && state.visibleCount > 0) {
-                player.sendPacket(removePacket(0, state.visibleCount), false);
+                DisplayPackets.send(player, removePacket(0, state.visibleCount));
             }
         }
 
@@ -376,7 +377,7 @@ public final class StationVisualFurnitureBehavior extends FurnitureBehaviorTempl
                 return;
             }
             if (sharedPackets != null) {
-                player.sendPackets(sharedPackets, false);
+                DisplayPackets.sendAll(player, sharedPackets);
                 return;
             }
             sendOps(player, currentPrepared, ops,
@@ -455,7 +456,7 @@ public final class StationVisualFurnitureBehavior extends FurnitureBehaviorTempl
                     default -> throw new AssertionError("unreachable op type");
                 }
             }
-            player.sendPackets(packets, false);
+            DisplayPackets.sendAll(player, packets);
         }
     }
 

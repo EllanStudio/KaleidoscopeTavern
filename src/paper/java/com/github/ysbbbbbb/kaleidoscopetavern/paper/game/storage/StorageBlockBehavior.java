@@ -1,6 +1,7 @@
 package com.github.ysbbbbbb.kaleidoscopetavern.paper.game.storage;
 
 import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.furniture.VirtualEntityIdentity;
+import com.github.ysbbbbbb.kaleidoscopetavern.paper.game.visual.DisplayPackets;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.kyori.adventure.text.Component;
 import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
@@ -706,7 +707,7 @@ public final class StorageBlockBehavior extends BukkitBlockBehavior implements E
 
         @Override
         public void hide(Player player) {
-            player.sendPacket(removePacket, false);
+            DisplayPackets.send(player, removePacket);
         }
 
         @Override
@@ -752,7 +753,7 @@ public final class StorageBlockBehavior extends BukkitBlockBehavior implements E
                         entityIds[slot], metadata));
             }
             if (!packets.isEmpty()) {
-                player.sendPackets(packets, false);
+                DisplayPackets.sendAll(player, packets);
             }
         }
     }
