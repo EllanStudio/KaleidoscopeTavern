@@ -1,0 +1,59 @@
+name: Build plugin
+
+on:
+  push:
+    branches: [update/craftengine-26.12]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ce-version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build, test and validate the regenerated pack
+        env:
+          CE_VERSION: ${{ inputs.ce-version }}
+        run: |
+          chmod +x gradlew
+          args=()
+          if [[ -n "$CE_VERSION" ]]; then
+            args+=("-Pcraft_engine_version=$CE_VERSION" "-Pcraft_engine_proxy_version=$CE_VERSION")
+          fi
+          ./gradlew clean build --stacktrace "${args[@]}"
+      - name: Verify plugin identity, events and pack, then export distribution
+        run: |
+          python3 .github/scripts/export.py
+          git archive --format=tar.gz --prefix=source/ -o dist/KaleidoscopeTavern-update-ce26.12-src.tar.gz HEAD
+          (cd dist && sha256sum *.jar *.zip *.tar.gz | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KaleidoscopeTavern-Paper-${{ inputs.ce-version || 'CE26.12' }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload verification reports and generated catalogs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-reports
+          path: |
+            build/reports/
+            build/test-results/test/*.xml
+            src/paper/pack/configuration/migration-report.json
+            src/paper/resources/catalog/
+            src/paper/resources/recipes/
+          retention-days: 30
