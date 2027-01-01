@@ -15,18 +15,18 @@
 
 | 组件 | 支持版本 |
 | --- | --- |
-| Minecraft / Paper | **26.2 only** |
+| Minecraft / Paper | **26.3** |
 | Java | **25** |
-| CraftEngine | **26.9.1** |
-| CustomCrops | **3.6.52** |
+| CraftEngine | **26.12.3**，兼容目标包括 26.9.2 与 26.12.x |
+| CustomCrops | **3.6.52** 编译 API，生产版本 3.6.58 |
 
 PlaceholderAPI 与 CustomNameplates 仅在需要外部酒效 HUD 时安装。
 
 ## 安装
 
-1. 使用 Java 25 启动 Paper 26.2 服务端。
-2. 安装 CraftEngine 26.9.1 与 CustomCrops 3.6.52。
-3. 将 `KaleidoscopeTavern-Paper-0.0.1.jar` 放入 `plugins/`。
+1. 使用 Java 25 准备 Paper 26.3 测试服。
+2. 安装 CraftEngine 26.12.3 与兼容的 CustomCrops。
+3. 在停服状态下把 `KaleidoscopeTavern-Paper-0.0.1-ce26.12-gha.jar` 放入 `plugins/`，只保留一个版本。
 4. 启动服务端。插件会自动安装 CraftEngine 内容与 CustomCrops 葡萄配置。
 5. 按 CraftEngine 的方式部署生成的资源包，让客户端加载。
 6. 执行 `/kt status` 检查内容是否正常加载。
@@ -97,27 +97,19 @@ PlaceholderAPI 与 CustomNameplates 仅在需要外部酒效 HUD 时安装。
 - `/kt reload`：重载插件配置、配方及相关内容。
 - 权限：`kaleidoscopetavern.admin`，默认仅 OP 拥有。
 
-## 构建
+## CraftEngine 兼容性与构建
 
-Windows：
+本分支通过 GitHub Actions 构建。推送到 `update/craftengine-26.12` 时运行两个工作流，均声明了 `workflow_dispatch`。
 
-```powershell
-.\gradlew.bat clean build
-```
+- `Build plugin` 按 `gradle.properties` 使用 Paper API 26.3.build.175-stable 和 CraftEngine 26.12.2。发布物取自这个工作流的 `KaleidoscopeTavern-Paper-CE26.12`。
+- `Build CE 26.12` 复用上述流程，以最初的 26.12 API 验证兼容性。
+- 两者都在 Temurin 25 上执行 `clean build`，运行 JUnit、迁移、资源及状态预算校验，另用 Maven 上的 26.9.1 核心执行旧接口测试。生产 26.9.2 与 26.12.3 均需在独立测试服验收。
 
-Linux / CI：
+[CraftEngine 26.12.3](https://github.com/Xiao-MoMi/craft-engine/releases/tag/26.12.3) 使用了新的发包接口。[Maven](https://repo.momirealms.net/releases/net/momirealms/craft-engine-core/maven-metadata.xml) 当前发布到 26.12.2。显示层会在运行时选用单包和批量发包签名。棚架兼容数组和独立参数两种形状接口，家具移动后通过相应版本的变体回调更新位置索引。
 
-```bash
-./gradlew clean build
-```
+`processResources` 先运行 `migrateLegacyContent`，再按顺序合并 `src/paper/pack`、原始及生成的 assets。修改生成资源时请调整迁移器或其输入，使用 Actions 生成的文件同步仓库。CI 会检查生成结果、逐文件核对 jar，并从 jar 导出 `kaleidoscope_tavern-ce-pack.zip`。ZIP 中包含 CE 项目与资源，客户端资源包仍需由 CE 生成。
 
-成品位于 `build/libs/`。需要重新生成迁移内容时运行：
-
-```bash
-./gradlew migrateLegacyContent validatePack
-```
-
-`src/paper/pack/configuration/*.json` 与 `src/paper/resources/catalog/*.tsv` 是生成文件，请修改迁移脚本或迁移输入后重新生成，不要直接编辑。
+发布物还包括源码归档、`SHA256SUMS` 与[测试部署说明](DEPLOY-NOTES.txt)。运行报告见 `verification-reports`。生产基线和移植记录见[兼容性核查](docs/craftengine-26.12.md)。
 
 ## 存档迁移
 

@@ -36,9 +36,11 @@ jobs:
           ./gradlew clean build --continue --stacktrace "${args[@]}"
       - name: Verify plugin identity, events and pack, then export distribution
         run: |
+          git diff --exit-code -- src/paper/pack src/paper/resources/catalog src/paper/resources/recipes
           python3 .github/scripts/export.py
+          cp DEPLOY-NOTES.txt dist/
           git archive --format=tar.gz --prefix=source/ -o dist/KaleidoscopeTavern-update-ce26.12-src.tar.gz HEAD
-          (cd dist && sha256sum *.jar *.zip *.tar.gz | tee SHA256SUMS)
+          (cd dist && sha256sum *.jar *.zip *.tar.gz DEPLOY-NOTES.txt | tee SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: KaleidoscopeTavern-Paper-${{ inputs.ce-version || 'CE26.12' }}

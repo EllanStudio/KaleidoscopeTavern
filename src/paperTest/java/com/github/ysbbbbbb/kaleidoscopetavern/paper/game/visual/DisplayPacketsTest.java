@@ -41,8 +41,8 @@ class DisplayPacketsTest {
     }
 
     private static void sendExample(Object user) throws Throwable {
-        MethodHandle single = DisplayPackets.resolve(user.getClass(), "sendPacket", "sendPacket", Object.class);
-        MethodHandle batch = DisplayPackets.resolve(user.getClass(), "sendBundlePacket", "sendPackets", List.class);
+        MethodHandle single = DisplayPackets.bindSingle(user.getClass());
+        MethodHandle batch = DisplayPackets.bindBatch(user.getClass());
         single.invoke(user, "remove");
         batch.invoke(user, List.of("spawn", "metadata"));
     }

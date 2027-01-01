@@ -8,7 +8,7 @@
 
 ## 当前项目事实
 
-- 运行目标仅为 Minecraft / Paper `26.3`，使用 Java 25、CraftEngine `26.9.1` 与 CustomCrops `3.6.52`。
+- 运行目标仅为 Minecraft / Paper `26.3`，使用 Java 25、CraftEngine `26.12.2` 编译 API 与 CustomCrops `3.6.52` 编译 API。
   CraftEngine 依赖从 `https://repo.momirealms.net/releases/` 获取。
 - 这是服务端插件重写，不再编译或加载 Forge。Paper 主源码位于 `src/paper/java`，插件资源位于
   `src/paper/resources`，CraftEngine 项目位于 `src/paper/pack`，测试位于 `src/paperTest/java`。
@@ -35,8 +35,8 @@
   执行饮用；雪克杯在物品态与家具态之间迁移其原料和产物数据。
 - 家具业务状态使用家具元实体数据；CE 方块业务状态使用方块实体 NBT。静态碰撞、座位、放置、朝向、含水、
   发光和掉落优先使用 CraftEngine 原生行为或配置；只有原生展示槽无法表达的多槽点击路由、过滤与变换才保留 Java 方块实体。
-- CraftEngine API 以 `26.9.1` 固定版本为准。动态展示差量、自定义方块实体和源玩法特有的邻居拓扑会
-  接触该固定版本的非稳定实现，升级 CraftEngine 前必须重新编译并做服务器实测。
+- CraftEngine 运行目标包括 `26.9.2` 和 `26.12.x`。保留 CompatibleBlockShape 双签名、家具变体双回调
+  和 DisplayPackets 的 26.12.3 发包适配。动态展示、自定义方块实体及 NMS proxy 需在测试服验收。
 - 26.8 相对 26.7.4 唯一的破坏性变更是 `FurnitureController.onUnload(boolean isStopping)` 改为 `onUnload()`；
   CE 不再区分"关服卸载"与"区块卸载"，因此 `LifecycleFurnitureBehavior.Handler#onUnavailable` 与
   `TickingFurnitureBehavior.Handler#onUnload` 也去掉了对应的 `stopping` 形参（原本无任何消费者使用）。
@@ -55,13 +55,11 @@
 - CustomCrops 负责悬挂葡萄的成长刻、阶段、骨粉、交互、掉落和持久化；Tavern 只保留棚架连线、藤蔓
   传播与悬挂存活规则。托管配置源位于 `src/paper/customcrops`，不要在 Java 中重复这些作物机制。
 
-## 常用命令
+## 本分支构建与验证
 
-- 完整构建：Windows 使用 `.\gradlew.bat clean build`，Unix/CI 使用 `./gradlew clean build`。
-- 只编译：`.\gradlew.bat compileJava`。
-- 重新迁移：`.\gradlew.bat migrateLegacyContent`。
-- 单独校验 CE 配置：`.\gradlew.bat validatePack`。
-- 校验 CE 服务端状态预算：`.\gradlew.bat validateServerStateBudget`。
+- 在 GitHub Actions 的 Ubuntu runner 上运行 `build-plugin.yml` 和 `build-ce26.12.yml`。
+  `clean build` 包含迁移生成、单元测试、旧版适配测试、资源校验、状态预算和部署 jar 校验。
+  仅从 Actions 下载产物，具体见 README。
 
 - 迁移与校验会生成/检查 157 个公共物品、44 个方块 id、116 个家具定义、414 个私有渲染物品、114 个配方
   和 3 个 CustomCrops 作物。

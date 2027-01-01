@@ -1,0 +1,21 @@
+森罗酒馆 0.0.1 · Paper 26.3 · Java 25
+测试准备说明
+
+本目录仅存放 GitHub Actions 构建结果。请先核对 SHA256SUMS。
+插件为 KaleidoscopeTavern-Paper-0.0.1-ce26.12-gha.jar，安装时可以改回原文件名。
+内容包 kaleidoscope_tavern-ce-pack.zip 的顶层目录是 kaleidoscope_tavern/。
+源码归档 KaleidoscopeTavern-update-ce26.12-src.tar.gz 解压后为 source/。
+
+后续仅在隔离测试服操作
+1. 先检查已满且关盖的旧酒桶。需要补料的先开盖，升级后这类酒桶会按当前配方锁定批次。
+2. 完整停服，备份世界、原 KaleidoscopeTavern-Paper-0.0.1.jar、插件配置、
+   CraftEngine/resources/kaleidoscope_tavern 及 CustomCrops 配置。备份放在 plugins/ 之外。
+3. 测试服使用 Paper 26.3、Java 25、CraftEngine 26.12.3 和兼容的 CustomCrops。
+   替换旧 jar，确保 plugins/ 中只有一个酒馆插件。禁止热重载或用插件管理器替换运行中的 jar。
+4. 资源有更新。默认 pack.install-on-startup 会同步受管文件并清除已废弃的贴图。
+   关闭自动安装时，先移出旧目录，审核自定义改动，再把 ZIP 解到 plugins/CraftEngine/resources/。
+   避免重复嵌套目录。完整启动后重新生成并分发 CE 客户端资源包。
+5. 查看日志和 /kt status。检查 571 个物品、44 个方块和 116 个家具，测试棚架碰撞、
+   葡萄成长、展示槽、酒瓶堆叠与破坏、酒桶计时、雪克杯、龙头和告示板。
+   检查四种成就事件各触发一次，以及 PlaceholderAPI 酒效 HUD。再用独立备份复测 CE 26.9.2。
+6. 发现报错或异常掉落时完整停服，恢复世界、旧 jar、配置和对应资源包后再启动。
